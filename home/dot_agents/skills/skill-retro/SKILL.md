@@ -1,6 +1,6 @@
 ---
 name: skill-retro
-description: Retro over recent Codex and Cursor sessions that proposes updates to the skills we maintain, new skills, and upstream additions or syncs for router skills, as a report for discussion. Use when asked to review, improve, or evolve the skill set from conversation history, including Chinese requests such as 复盘 skill、根据历史会话迭代 skill.
+description: Retro over recent Codex, Cursor, and Antigravity (including Paseo) sessions that proposes updates to the skills we maintain, new skills, and upstream additions or syncs for router skills, as a report for discussion. Use when asked to review, improve, or evolve the skill set from conversation history, including Chinese requests such as 复盘 skill、根据历史会话迭代 skill.
 ---
 
 # Skill retro
@@ -19,16 +19,17 @@ Skills live in `~/.agents/skills/`.
 
 1. **Window.** Default to the last 7 days; use the user's range when given. Done when `since` and `until` are fixed.
 2. **Inventory.** List the maintained skills and local sub-skills with the trigger branches of each description, and run `--check` for every router. Done when every maintained skill is listed and every router has a check result.
-3. **Extract.** Run both harness scripts into one temporary directory:
+3. **Extract.** Run all three harness scripts into one temporary directory:
 
    ```sh
    OUT=$(mktemp -d)
    uv run ~/.agents/skills/skill-retro/scripts/codex_sessions.py --out "$OUT" --since 7d
    uv run ~/.agents/skills/skill-retro/scripts/cursor_sessions.py --out "$OUT" --since 7d
+   uv run ~/.agents/skills/skill-retro/scripts/antigravity_sessions.py --out "$OUT" --since 7d
    ```
 
-   `--since` and `--until` take `<n>d`, `<n>h`, an ISO date, or an ISO datetime. Each script writes `<harness>/index.md` and one digest per session; see [Digests](#digests). Done when both indexes exist. A script failure is reported, and the harness it covers counts as unscanned.
-4. **Triage.** Triage every root session in both indexes: read its user turns (`rg -A8 '^\*\*User\*\*' <digest>`), its skill references, and its interrupts, and mark it a candidate when any [signal](#signals) shows. Sessions that ran `skill-retro` itself are skipped. A subagent digest is read when its parent is a candidate or it references a maintained skill. With more candidates than one context holds, dispatch subagents over batches of digests, each given the signal list and asked for findings with quoted evidence. Done when every root session is marked candidate or clear.
+   `--since` and `--until` take `<n>d`, `<n>h`, an ISO date, or an ISO datetime. Each script writes `<harness>/index.md` and one digest per session; see [Digests](#digests). Done when all three indexes exist. A script failure is reported, and the harness it covers counts as unscanned.
+4. **Triage.** Triage every root session across all indexes: read its user turns (`rg -A8 '^\*\*User' <digest>`), its skill references, and its interrupts, and mark it a candidate when any [signal](#signals) shows. Sessions that ran `skill-retro` itself are skipped. A subagent or `btw` digest is read when its parent is a candidate or it references a maintained skill. With more candidates than one context holds, dispatch subagents over batches of digests, each given the signal list and asked for findings with quoted evidence. Done when every root session is marked candidate or clear.
 5. **Analyse.** Deep-read each candidate around its signals. When a clipped passage (`…[+N chars]`) matters, read that span in the source transcript named at the digest's top. Read the full `SKILL.md` of every skill a finding touches before shaping a proposal. Done when every finding names its target skill, or a new skill, and carries evidence.
 6. **Report.** Write the report to `~/.local/agents/skill-retro/outputs/<yyyymmddhhmm>.md`, creating the folder, in the [format](#report) below. Done when every finding sits under a proposal or the watch list, and every maintained skill appears somewhere in the report.
 7. **Discuss.** Give the user the report path and the top proposals, and ask which to pursue. This skill ends there.
@@ -48,21 +49,21 @@ Weigh evidence by recurrence across sessions, and by whether the user stated it 
 
 ## Digests
 
-Each digest opens with its source transcript (or `sources` when a resumed session spans multiple files with the same ID), project or cwd, kind (root, or subagent with its parent), optional `forked from` parent session and ordinal, active span, and the user-level skills referenced in the current session (omitted inherited `<chat-history-summary>` blocks do not count as skill references). A name marked `(not installed)` predates the current skill set: map it to the skill or router sub-skill that now carries it, or to its removal. When `forked from` is set, check whether skills missing from the digest were already loaded in the parent before the fork ordinal. Entries follow in order:
+Each digest opens with its source transcript (or `sources` when a resumed session spans multiple files with the same ID), optional Paseo agent ID (with `(archived)` when archived), project or cwd, kind (`root`, `subagent` with its parent, or `btw` for ephemeral `[lumen-btw]` side-questions with their main session), optional `forked from` parent session and ordinal, active span, and the user-level skills referenced in the current session (omitted inherited `<chat-history-summary>` and `<main_session_context>` blocks do not count as skill references). A name marked `(not installed)` predates the current skill set: map it to the skill or router sub-skill that now carries it, or to its removal. When `forked from` is set, check whether skills missing from the digest were already loaded in the parent before the fork ordinal. Entries follow in order:
 
 | Entry | Meaning |
 |---|---|
-| `**User**` | A human user turn (including unwrapped `<paseo-system kind="user-message">`), quoted; leading `<chat-history-summary>` blocks are replaced with `[inherited history: N chars omitted]` so the current request stays visible |
+| `**User**` / `**User (btw)**` | A human user turn (including unwrapped `<paseo-system kind="user-message">`), quoted; leading `<chat-history-summary>` and `<main_session_context>` blocks are replaced with `[… omitted]` so the current request stays visible |
 | `**Paseo <kind>**` | A non-human Paseo system wrapper such as `agent-message` or `agent-notification`; excluded from the human `user msgs` count and not treated as a human correction |
 | `**Parent prompt**` | The task a parent agent gave a subagent |
 | `- [segment: <file>]` | Boundary where a complementary rollout file with the same session ID was merged chronologically |
 | `- agent: …` | Agent text, clipped |
 | `- skill invoked:` / `- skill attached:` | Explicit skill use: a Codex `<skill>` message, a Cursor attached skill |
 | `` - `$ …` `` and `- <Tool>: …` | Tool calls, clipped to their target |
-| `- ⚠ …` | Interrupted or failed turn |
-| `- ✗ …` | Failed call with its output tail; Codex only, since Cursor transcripts record no tool results |
+| `- ⚠ …` | Interrupted, cancelled, or policy-refused turn |
+| `- ✗ …` | Failed call with its output tail; Codex and Antigravity only, since Cursor transcripts record no tool results |
 
-Cursor transcripts have no per-line timestamps, so a Cursor session's span comes from its first `<timestamp>` tag and the file's mtime.
+Cursor transcripts have no per-line timestamps, so a Cursor session's span comes from its first `<timestamp>` tag and the file's mtime. Antigravity transcripts come from `~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl` and join `~/.paseo/agents/*/*.json` for `cwd`, Paseo agent ID, archived status, and `btw` parent linkage.
 
 ## Report
 

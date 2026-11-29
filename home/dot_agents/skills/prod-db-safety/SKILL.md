@@ -23,7 +23,7 @@ Configure mechanical safeguards before sending any query:
 1. Confirm you are connected to a read-only replica (check `read_only` / `pg_is_in_recovery()`).
 2. Enforce **both** a read-only transaction mode and a statement execution timeout (start at 5 seconds) at session startup.
 3. Set a short connection timeout (`--connect-timeout=5` / `connect_timeout=5`).
-4. If you launch a temporary pod or container to reach the database, record its name and guarantee deletion when finished.
+4. If you launch a temporary pod or container to reach the database, record its name, register an automatic cleanup trap (`trap 'kubectl -n <ns> delete pod "$POD" --ignore-not-found --wait=false >/dev/null 2>&1' EXIT`), and verify zero leftover pods after exit.
 5. **Client kill does not stop server scans**: if you interrupt a client or delete a temporary pod while a query is running, verify in the server process list that the backend query stopped; cancel it explicitly (`KILL QUERY` / `pg_cancel_backend`) if it is still running.
 
 Done when the connection is verified read-only (for inspection), timeout is active in the session, and any temporary pod is tracked for cleanup.
@@ -34,9 +34,10 @@ Inspect table scale, column types, and actual indexes on **the exact target inst
 
 1. Check approximate row count and data size via metadata (zero row scan).
 2. Check exact column types (watch for `json` vs `text`, `varchar` vs integer implicit-cast mismatches) and all available indexes.
-3. Repeat this check for every region/cluster involved in the task before writing or running queries for it.
+3. **Check stored timestamp timezone before time-range `EXPLAIN`**: when filtering by a datetime/timestamp column, read its `MIN`/`MAX` (or sample one PK row) to confirm whether the table stores UTC or local time (e.g. CST). Passing a CST literal against a UTC column makes `EXPLAIN` wildly underestimate `rows=1` and hides the true scan range.
+4. Repeat this check for every region/cluster involved in the task before writing or running queries for it.
 
-Done when you know the table's approximate row count, exact column types for referenced columns, and exact index definitions on the target instance.
+Done when you know the table's approximate row count, exact column types, timestamp timezone (when filtering by time), and exact index definitions on the target instance.
 
 ## Gate 2 — `EXPLAIN` stop-the-line gate
 
@@ -68,11 +69,12 @@ Avoid three high-frequency illusions on large tables:
 - **`LIMIT N` illusion**: `WHERE unindexed_col = 'x' LIMIT 10` is **not** cheap—if fewer than 10 rows match (or matches are sparse), the engine scans the entire table or index range looking for them.
 - **`COUNT(*)` illusion**: `SELECT COUNT(*) WHERE unindexed_col = 'x'` scans just as many rows as `SELECT *`. Do not run unindexed counts to "quickly check how many rows match."
 - **Single-region extrapolation**: an index present in region A may be absent in region B.
+- **Single-status snapshot blind spot**: filtering only a resting state (such as `status = 'PAUSED'`) misses active rows that cycle periodically (for example auto-pause/resume heartbeats) and happen to be `RUNNING` during the scan. Cover all live states (non-resting states separately + bounded covering index over resting states) when auditing completeness.
 
-When no index supports the filter predicate:
+When no index supports the filter predicate—or a low-selectivity composite index like `(tenant, status, deleted)` still matches hundreds of thousands of rows:
 
 1. **Point sample first**: inspect known primary/unique keys (`WHERE id = ...` or `WHERE uk = ...`), or read `SELECT MIN(id), MAX(id)` (O(1) on the primary index) and scan a small bounded slice (`id >= X AND id < X + 50000`).
-2. **Primary-key chunking for full extraction** (on read-only replica only): iterate `WHERE id >= ? AND id < ?` in chunks of 50k–200k primary-key values, verify the chunk query with `EXPLAIN` first, and keep the session timeout enabled.
+2. **Covering time-bounded index or PK chunking for full extraction** (on read-only replica only): prefer a narrower covering index with a time bound when available, or iterate `WHERE id >= ? AND id < ?` in chunks of 50k–200k primary-key values, verify the chunk query with `EXPLAIN` first, and keep the session timeout enabled.
 
 ## Engine quick reference
 
@@ -87,7 +89,9 @@ When no index supports the filter predicate:
 | Plan preflight | `EXPLAIN <sql>;` | `EXPLAIN (COSTS ON) <sql>;` |
 | Check / cancel hung query | `SHOW PROCESSLIST;` → `KILL QUERY <id>;` | `SELECT pid, now()-query_start, state, left(query,120) FROM pg_stat_activity WHERE state <> 'idle';` → `SELECT pg_cancel_backend(<pid>);` |
 
-**MySQL caveat**: `max_execution_time` applies only to top-level read-only `SELECT` statements (not DML or stored routines). Always pair it with `transaction_read_only = 1` for inspection connections.
+**MySQL caveats**:
+- `max_execution_time` applies only to top-level read-only `SELECT` statements (not DML or stored routines). Always pair it with `transaction_read_only = 1` for inspection connections.
+- If `PyMySQL` fails immediately during handshake with `InternalError: Packet sequence number wrong - got 80 expected 0`, check network egress before debugging MySQL—byte 4 of `HTTP/1.1 403` is `'P'` (ASCII `80`), indicating an outbound proxy rejected port `3306`.
 
 ## Completion criteria
 
