@@ -69,9 +69,8 @@ Avoid three high-frequency illusions on large tables:
 - **`LIMIT N` illusion**: `WHERE unindexed_col = 'x' LIMIT 10` is **not** cheap—if fewer than 10 rows match (or matches are sparse), the engine scans the entire table or index range looking for them.
 - **`COUNT(*)` illusion**: `SELECT COUNT(*) WHERE unindexed_col = 'x'` scans just as many rows as `SELECT *`. Do not run unindexed counts to "quickly check how many rows match."
 - **Single-region extrapolation**: an index present in region A may be absent in region B.
-- **Single-status snapshot blind spot**: filtering only a resting state (such as `status = 'PAUSED'`) misses active rows that cycle periodically (for example auto-pause/resume heartbeats) and happen to be `RUNNING` during the scan. Cover all live states (non-resting states separately + bounded covering index over resting states) when auditing completeness.
 
-When no index supports the filter predicate—or a low-selectivity composite index like `(tenant, status, deleted)` still matches hundreds of thousands of rows:
+When no index supports the filter predicate—or a low-selectivity composite index still matches hundreds of thousands of rows:
 
 1. **Point sample first**: inspect known primary/unique keys (`WHERE id = ...` or `WHERE uk = ...`), or read `SELECT MIN(id), MAX(id)` (O(1) on the primary index) and scan a small bounded slice (`id >= X AND id < X + 50000`).
 2. **Covering time-bounded index or PK chunking for full extraction** (on read-only replica only): prefer a narrower covering index with a time bound when available, or iterate `WHERE id >= ? AND id < ?` in chunks of 50k–200k primary-key values, verify the chunk query with `EXPLAIN` first, and keep the session timeout enabled.
