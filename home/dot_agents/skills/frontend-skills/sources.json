@@ -7,6 +7,25 @@
       "skills": [
         "skills/refactoring-ui"
       ]
+    },
+    {
+      "repo": "https://github.com/google-gemini/demolab.git",
+      "ref": "HEAD",
+      "prefix": true,
+      "skills": [
+        "skills/gemini-frontend-design"
+      ]
+    },
+    {
+      "repo": "https://github.com/GoogleChrome/modern-web-guidance.git",
+      "ref": "HEAD",
+      "prefix": true,
+      "skip_dirs": [
+        "guides"
+      ],
+      "skills": [
+        "skills/modern-web-guidance"
+      ]
     }
   ]
 }

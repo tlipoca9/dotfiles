@@ -1,27 +1,34 @@
 ---
 name: frontend-skills
-description: Router over vendored frontend skills. Use when building or refining a web page or component, running a UI design review, or establishing design tokens (color shades, type scale, spacing, elevation, radius), including Chinese requests such as 页面/界面设计, 样式调整, UI 太丑, 设计评审, 配色, 对比度, 间距, 排版, 设计系统; and when asked to update these skills. Not for backend logic or changes with no visual surface.
+description: Router over vendored frontend skills. Use when building or redesigning a web page or component, writing or updating HTML/CSS or client-side JS (modals/dialogs/popovers, forms, layout, animations, Web APIs, accessibility, CWV performance, client security), running a UI design review, establishing design tokens, or modernizing legacy frontend code — including Chinese requests such as 页面/界面设计, 前端开发, 样式调整, UI 太丑, 设计评审, 配色, 对比度, 间距, 排版, 设计系统, 性能优化, 无障碍, 前端现代化; and when asked to update these skills. Not for backend logic, CI/CD, or non-web scripts.
 license: MIT
 ---
 
 # Frontend skills
 
-Each **sub-skill** is an upstream skill vendored whole into `references/<name>/`, named `<owner>-<repo>-<skill>` after its source. Its entry point is `references/<name>/INSTRUCTIONS.md` (upstream's `SKILL.md`, renamed so harnesses load only this router). Its upstream license sits beside it as `LICENSE`; its scripts live in `scripts/<name>/` and its templates in `assets/<name>/`.
+Each **sub-skill** is an upstream skill vendored into `references/<name>/`, named `<owner>-<repo>-<skill>` after its source. Its entry point is `references/<name>/INSTRUCTIONS.md` (upstream's `SKILL.md`, renamed so harnesses load only this router). Its upstream license sits beside it as `LICENSE`; its scripts live in `scripts/<name>/` and its templates in `assets/<name>/`.
 
 ## Running a sub-skill
 
 1. Pick every sub-skill below whose trigger matches the task.
-2. Read its `INSTRUCTIONS.md` in full and follow it. Links and paths inside resolve from that file's folder; `<skill-dir>` means this router's folder.
+2. When multiple sub-skills apply on the same task, compose them by layer rather than letting their rules fight:
+   - Run `googlechrome-modern-web-guidance-modern-web-guidance` **first** before writing HTML, CSS, or client-side JS so modern platform APIs, fallbacks, accessibility, and performance patterns are grounded upfront.
+   - Let `google-gemini-demolab-gemini-frontend-design` set the visual direction, opening-screen composition, palette, typography pairing, imagery, and motion on new or redesigned web interfaces.
+   - Let `edisonmbli-refactoring-ui-skill-refactoring-ui` supply design-system tokens, scale/contrast invariants, component recipes, and the post-build design audit (`Workflow D`).
+   - In an existing codebase with an established component library or dense app/dashboard UI, the project's existing tokens and `edisonmbli-refactoring-ui-skill-refactoring-ui` take precedence over `google-gemini-demolab-gemini-frontend-design`'s stricter marketing/editorial limits (such as the 3-size body cap or banning non-interactive badges).
+3. Read each chosen `INSTRUCTIONS.md` in full and follow it. Links and paths inside resolve from that file's folder; `<skill-dir>` means this router's folder.
    - For `edisonmbli-refactoring-ui-skill-refactoring-ui`, numbered chapter files referenced by bare filename (such as `11-design-tokens.md`, `12-component-recipes.md`, `13-audit-rubric.md`, `14-antipatterns.md`, `16-component-libraries.md`) live inside its nested `references/` folder, e.g. `references/edisonmbli-refactoring-ui-skill-refactoring-ui/references/12-component-recipes.md`.
-3. Done when the sub-skill's own completion criterion is met.
+4. Done when every chosen sub-skill's own completion criterion is met.
 
 | Sub-skill | Reach for it when |
 |---|---|
-| [`edisonmbli-refactoring-ui-skill-refactoring-ui`](references/edisonmbli-refactoring-ui-skill-refactoring-ui/INSTRUCTIONS.md) | Any visual UI work: new pages or components, refining UI that looks off, design reviews, design tokens; rules from the book *Refactoring UI* with Tailwind mappings |
+| [`edisonmbli-refactoring-ui-skill-refactoring-ui`](references/edisonmbli-refactoring-ui-skill-refactoring-ui/INSTRUCTIONS.md) | UI hierarchy, spacing/type/color scales, design tokens, component recipes, refining UI that looks off, and design reviews/audits (*Refactoring UI* with Tailwind mappings) |
+| [`google-gemini-demolab-gemini-frontend-design`](references/google-gemini-demolab-gemini-frontend-design/INSTRUCTIONS.md) | Creating or redesigning websites and web apps: visual direction, bespoke opening-screen layout, palette, typography, custom imagery, motion, anti-template craft, and rendered desktop/mobile visual verification |
+| [`googlechrome-modern-web-guidance-modern-web-guidance`](references/googlechrome-modern-web-guidance-modern-web-guidance/INSTRUCTIONS.md) | Any HTML/CSS or client-side JS implementation, performance (CWV), accessibility, forms/autofill, security/passkeys, modern browser APIs & Baseline fallbacks, or scanning an existing web codebase for legacy patterns (`legacy-scan`) |
 
 ## Updating
 
-`sources.json` lists the upstream repos and skill folders to vendor, with `"prefix": true` so sub-skill names carry their repo; `upstream.lock.json` pins their commits. `references/`, `scripts/<sub-skill>/`, `assets/<sub-skill>/` and the lock are generated by `scripts/update.py`; keep hand edits to this file, `sources.json`, and the script. Run from this skill's folder:
+`sources.json` lists the upstream repos and skill folders to vendor, with `"prefix": true` so sub-skill names carry their repo (and optional `"skip_dirs"` for directories already bundled by a skill's CLI, such as `modern-web-guidance`'s `guides/`); `upstream.lock.json` pins their commits. `references/`, `scripts/<sub-skill>/`, `assets/<sub-skill>/` and the lock are generated by `scripts/update.py`; keep hand edits to this file, `sources.json`, and the script. Run from this skill's folder:
 
 1. `uv run scripts/update.py --check`: exit 0 means up to date; exit 1 means an upstream moved.
 2. `uv run scripts/update.py` syncs every source to its `ref` (set a branch, tag, or commit in `sources.json` to pin one). It prints each source's old and new commit plus added or removed sub-skills with their descriptions.

@@ -21,8 +21,9 @@ that upstream file's "skills" array (e.g. .claude-plugin/plugin.json).
 Each sub-skill keeps its upstream folder name, or becomes
 <owner>-<repo>-<folder> when the source sets "prefix": true. A skill at the
 repository root is listed as "." and takes the repo name in place of its
-folder name. Names must be unique. Hidden folders and upstream agent
-instruction files (AGENTS.md, CLAUDE.md) are not vendored.
+folder name. Names must be unique. Hidden folders, upstream agent instruction
+files (AGENTS.md, CLAUDE.md), and any top-level subdirectories named in a
+source's "skip_dirs" are not vendored.
 
 A top-level "local": ["<name>"] lists hand-written sub-skills with no
 upstream; sync keeps their references/, scripts/ and assets/ folders as they
@@ -151,17 +152,24 @@ def rewrite(text: str, old: str, new: str, *, rooted: bool) -> str:
     return re.sub(r"(?<![\w/.<>-])(\./)?" + re.escape(old) + r"(?![\w/-])", new, text)
 
 
-def vendor_skill(src: Path, name: str, repo_root: Path, stage: Path) -> None:
+def vendor_skill(
+    src: Path,
+    name: str,
+    repo_root: Path,
+    stage: Path,
+    skip_dirs: set[str] | None = None,
+) -> None:
     ref_dir = stage / "references" / name
     script_dir = stage / "scripts" / name
     asset_dir = stage / "assets" / name
     docs: list[tuple[Path, Path]] = []
     moved: dict[Path, Path] = {}
+    ignored_dirs = SKIP_DIRS | (skip_dirs or set())
 
     for path in sorted(p for p in src.rglob("*") if p.is_file()):
         rel = path.relative_to(src)
         if (
-            rel.parts[0] in SKIP_DIRS
+            (len(rel.parts) > 1 and rel.parts[0] in ignored_dirs)
             or any(part.startswith(".") for part in rel.parts[:-1])
             or path.name in SKIP_FILES
             or rel.as_posix() in LICENSE_NAMES
@@ -252,7 +260,9 @@ def sync() -> int:
                 name = sub_skill_name(source, folder)
                 if name in info or name in local:
                     raise UpdateError(f"duplicate sub-skill name {name}")
-                vendor_skill(src, name, clone, stage)
+                vendor_skill(
+                    src, name, clone, stage, set(source.get("skip_dirs", []))
+                )
                 fm = frontmatter((src / "SKILL.md").read_text())
                 kind = (
                     "user-invoked"

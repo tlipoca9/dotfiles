@@ -3,12 +3,36 @@
     {
       "repo": "https://github.com/edisonmbli/refactoring-ui-skill.git",
       "ref": "HEAD",
-      "commit": "4459662c4fbf36d54342b1546d8851273031442c",
-      "committed_at": "2026-08-22T01:01:49+08:00",
+      "commit": "6a699669ce391c7901ca74a9935bc3641eceb496",
+      "committed_at": "2026-11-17T00:28:35+08:00",
       "skills": [
         {
           "path": "skills/refactoring-ui",
           "name": "edisonmbli-refactoring-ui-skill-refactoring-ui"
+        }
+      ]
+    },
+    {
+      "repo": "https://github.com/google-gemini/demolab.git",
+      "ref": "HEAD",
+      "commit": "6a5e364114af46a31afd64f833a41e3d83271da6",
+      "committed_at": "2026-11-27T14:47:30+01:00",
+      "skills": [
+        {
+          "path": "skills/gemini-frontend-design",
+          "name": "google-gemini-demolab-gemini-frontend-design"
+        }
+      ]
+    },
+    {
+      "repo": "https://github.com/GoogleChrome/modern-web-guidance.git",
+      "ref": "HEAD",
+      "commit": "9eb7c2884b645e85d6da1731fcaa96f5146f01a6",
+      "committed_at": "2026-11-30T14:54:45Z",
+      "skills": [
+        {
+          "path": "skills/modern-web-guidance",
+          "name": "googlechrome-modern-web-guidance-modern-web-guidance"
         }
       ]
     }
