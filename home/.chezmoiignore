@@ -13,6 +13,9 @@
 !.gemini
 !.gemini/config
 !.gemini/config/mcp_config.json
+!.gemini/config/plugins
+!.gemini/config/plugins/agy-fast
+!.gemini/config/plugins/agy-fast/**
 !.gemini/config/rules
 !.gemini/config/rules/AGENTS.md
 !.gemini/config/skills.json

@@ -1,0 +1,18 @@
+# Pin agy-fast v0.3.4 runtime files from the immutable npm tarball (SLSA provenance).
+# Customized files (mcp_config.json, hooks.json, rules/AGENTS.md) live under agy-fast/.
+["agy-fast"]
+type = "archive"
+url = "https://registry.npmjs.org/agy-fast/-/agy-fast-0.3.4.tgz"
+format = "tar.gz"
+checksum.sha256 = "fbb1255ad973cd6db2af1f489a0d870423904b027ffe07106087c54edaff724c"
+stripComponents = 1
+include = [
+  "package/LICENSE",
+  "package/plugin.json",
+  "package/assets",
+  "package/assets/logo.svg",
+  "package/dist",
+  "package/dist/*.mjs",
+  "package/scripts",
+  "package/scripts/install.mjs",
+]

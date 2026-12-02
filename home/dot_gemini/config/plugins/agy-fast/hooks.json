@@ -1,0 +1,11 @@
+{
+  "agy-fast-snapshot": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "export AGY_FAST_AUTO_UPDATE=off; for d in \"${PLUGIN_ROOT:-}\" \"${AGY_PLUGIN_ROOT:-}\" \"${GEMINI_HOME:+$GEMINI_HOME/config/plugins/agy-fast}\" \"$HOME/.gemini/config/plugins/agy-fast\" .; do [ -n \"$d\" ] && [ -f \"$d/dist/session-start.mjs\" ] && exec node \"$d/dist/session-start.mjs\"; done; printf '{}\\n'",
+        "timeout": 5
+      }
+    ]
+  }
+}
