@@ -155,6 +155,13 @@ data-fix SQL, read `~/.agents/skills/prod-db-safety/SKILL.md` and follow it.
 Inspect table size and indexes on that exact instance, run `EXPLAIN` (never
 `EXPLAIN ANALYZE`) before querying, and enforce a session execution timeout
 plus read-only transaction mode on every inspection connection.
+
+## Diagrams
+
+[archify explainer: on-demand]
+
+Generate an Archify one-page Explainer only when explicitly requested; do not
+proactively offer one at the end of regular replies.
 {{- if eq .chezmoi.os "darwin" }}
 
 ## Dotfiles

@@ -1,0 +1,32 @@
+# Pin Archify v3.3.4 core skill from the immutable GitHub Release archive.
+# Upstream repo: https://github.com/tt-a1i/archify (tag v3.3.4, commit 0bca221f87be336615c56f1e93dcb16a038e5ec7)
+["archify"]
+type = "archive"
+url = "https://github.com/tt-a1i/archify/releases/download/v3.3.4/archify.zip"
+format = "zip"
+checksum.sha256 = "5fe3dc8ea44ba520fb85bdd7ab7f0ceff6ee8c8957eef91d6540dc947d8c5f99"
+stripComponents = 1
+exact = true
+
+# Pin companion archify-pr skill files from the same v3.3.4 release commit
+# (not bundled inside archify.zip).
+["archify-pr/LICENSE"]
+type = "file"
+url = "https://raw.githubusercontent.com/tt-a1i/archify/0bca221f87be336615c56f1e93dcb16a038e5ec7/archify-pr/LICENSE"
+checksum.sha256 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+
+["archify-pr/SKILL.md"]
+type = "file"
+url = "https://raw.githubusercontent.com/tt-a1i/archify/0bca221f87be336615c56f1e93dcb16a038e5ec7/archify-pr/SKILL.md"
+checksum.sha256 = "0b5dd9b781a27d8d2d342c6b4239104d75bfeb4f27fc8c3b677a264b0198ee97"
+
+["archify-pr/bin/archify-pr.mjs"]
+type = "file"
+url = "https://raw.githubusercontent.com/tt-a1i/archify/0bca221f87be336615c56f1e93dcb16a038e5ec7/archify-pr/bin/archify-pr.mjs"
+checksum.sha256 = "19f1a75cad4122b0c3d30d464006e13a00142de932b2fff8790c59bbd4230788"
+executable = true
+
+["archify-pr/references/pr-workflow.md"]
+type = "file"
+url = "https://raw.githubusercontent.com/tt-a1i/archify/0bca221f87be336615c56f1e93dcb16a038e5ec7/archify-pr/references/pr-workflow.md"
+checksum.sha256 = "dc671e0210f8bee9409c6453ab2b06ad80612753d1e4e4a0efe83fc85abcff5f"
