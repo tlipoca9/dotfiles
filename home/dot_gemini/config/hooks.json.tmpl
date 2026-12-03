@@ -1,0 +1,18 @@
+{
+  "paseo-observational-memory": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": {{ printf "node %s/.agents/scripts/paseo-om-hook.mjs agy/pre-invocation" .chezmoi.homeDir | toJson }},
+        "timeout": 3
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": {{ printf "node %s/.agents/scripts/paseo-om-hook.mjs agy/post-invocation" .chezmoi.homeDir | toJson }},
+        "timeout": 3
+      }
+    ]
+  }
+}
