@@ -12,7 +12,7 @@ Every durable deliverable—code, documentation, diagrams, benchmarks, configs�
 Load the branch reference(s) matching the deliverable you are converging:
 
 - Touching production code, APIs, configs, tests, benchmarks, or PRs: read [`references/code-and-prs.md`](references/code-and-prs.md).
-- Touching RFCs, design docs, architecture diagrams, charts, or benchmark reports: delegate the doc branch to `writing-skills` (`technical-writing`, including its `rfc-and-diagrams.md` reference).
+- Touching docs, RFCs, PRDs, diagrams, charts, or reports: delegate the doc branch to `writing-skills` (`technical-writing`).
 - Touching both (for example, code plus RFC, diagrams, and docs site): load both and sweep them together as one coupled asset set.
 
 ## Workflow (Classify → Audit → Sweep → Gate)

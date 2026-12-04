@@ -1,137 +1,67 @@
 ---
 name: technical-writing
-description: Write and converge RFCs, design docs, architecture diagrams, benchmark and measurement reports, research reports, PRDs, runbooks, tickets, API field descriptions, product copy, code review findings, code comments, PR bodies, and long replies that a reader without the conversation can read and act on.
+description: Write and converge any document a person reads—RFCs, design docs, PRDs, research reports, measurement and benchmark reports, diagrams, runbooks, tickets, READMEs, API descriptions, product copy, code review findings, comments, PR bodies, and long replies—so a cold reader without the conversation can understand and act on it.
 ---
 
 # Technical writing
 
-The reader of a report, ticket, doc, field description, or comment is one colleague who arrives cold. They have none of the conversation, the investigation, the earlier drafts, or the worries you had while working. They open the text to do one thing next: decide, pick up the work, fill in a field, change the code. Write for that reader and that action, in the plain, neutral register of a good engineer explaining their work to a peer.
+Every document is a durable engineering deliverable written for one **cold-read** colleague who arrives without the conversation, investigation, earlier drafts, or worries from the session. They open it to do one thing next: decide, align, pick up work, fill in a field, or change code. Satisfy the six **Core Standards** first; polish prose and register second.
 
-[examples.md](examples.md) holds the user's own corrections as before and after pairs. Read it before drafting a report, ticket, API description, product copy, or review findings.
+Read [`examples.md`](examples.md) before drafting or reorganizing a document—Part 1 holds the highest-priority red lines from past corrections.
+
+## Core standards (first priority)
+
+These six rules govern every document type and outweigh sentence-level polish:
+
+1. **Zero-context steady-state truth.** State current architecture, rules, scope, and constraints directly in the positive. Strip conversation-history leaks, exploration journals, _phantom rebuttals_ (arguing against proposals nobody made in the text), and _prompt echo_ (turning colloquial instructions into invented proper nouns or buzzwords).
+2. **Production vocabulary.** Audit every newly introduced component, primitive, API path, config key, constant, and example against production domain naming. Replace prototype prefixes, ungrounded version suffixes (`:v2` with no shipped `v1`), hardcoded test IDs or paths, and internal struct or macro leaks.
+3. **Strict causal layering and attribution.** Keep _current production pain_ (why act now), _target-scale design constraints_ (why pick mechanism X over Y), and _rollout decisions_ (why Phase 1 scopes out Z) in separate layers. State the model (who connects to whom, isolation, authority) before protocol frames or low-level mechanics; introduce every new module explicitly before using it in flows; sink source `path/to/file:line` citations, PR/MR numbers, and raw captures to a References section or appendix. Credit each gain strictly to the subsystem producing it, and place shared mechanics in a shared section.
+4. **Human cognitive ergonomics.** Lower density per unit area without cutting technical rigor. Use _one diagram = one concept_ with unified visual encoding across a document set (diagrams carry topology, sequence, and contrast; prose carries rationale, bounds, and numbers without narrating every arrow). Break inline multi-path comparisons ("Path A ... whereas Path B ..."), semicolon chains, and inline numbered sequences into indented comparison sub-bullets, numbered steps, or compact tables. Layer long docs by progressive disclosure (summary or explainer → main body → collapsible or linked appendix).
+5. **Honest baselines and reality anchoring.** Translate isolated numbers against live production volume, specs, or costs so a decision-maker can act. Back every before/after bar or speedup multiplier with an unmodified production baseline measured on identical hardware, separating limit or safety-guard relaxations (QoS, security guards) from architectural gains via ablation—or drop the comparison and report absolute measured limits. When a baseline is invalid, re-measure or remove it; never salvage a chart or claim by relabeling legends.
+6. **Classify → sweep → gate.** When a review critique surfaces a defect, name its failure class from standards 1–5 and sweep **every sibling asset** (all Markdown files, diagram sources, chart scripts, explainers, and navigation) in one pass instead of patching locally. Close with automated gates plus a clean-context cold read.
 
 ## Steps
 
-1. **Reader.** Name the reader and their next action in one sentence. Done when both are concrete; ask the user when they are not.
-2. **Ledger.** List what the text must carry: results, numbers with their units and conditions, decisions, open questions, next actions. Later edits may reshape everything except the ledger.
-3. **Draft.** Use the shape for the artifact in the table below, conclusion first.
-4. **Edit and sweep.** When a critique surfaces a recurring defect (process leakage, prototype residue, mixed causal layers, crowded inline branches, or dishonest baselines), classify the failure class and sweep every sibling doc, diagram, chart, explainer, and navigation entry before linting. Run `uv run <skill-dir>/scripts/technical-writing/lint.py <file>`, pipe on stdin (`uv run <skill-dir>/scripts/technical-writing/lint.py -` or `< text`), or check a directory of Markdown files with `rg --files -0 <dir> -g '*.md' | xargs -0 uv run <skill-dir>/scripts/technical-writing/lint.py` (exit codes: `0` no hits, `1` hits, `2` read error). Then reread each paragraph against the principles below. Done when every lint hit is rewritten or is a qualifier the ledger needs, sibling assets stay synchronized, and the text still carries the whole ledger with nothing added.
-5. **Cold read.** For a report, PRD, design doc, or article longer than a screen, give the text alone to a subagent with no conversation context. Ask it to list what it could not understand and to review the text with the humanizer for its language (`<skill-dir>/references/blader-humanizer/INSTRUCTIONS.md` or `<skill-dir>/references/jiji262-humanizer-chinese/INSTRUCTIONS.md`). Apply the findings that keep the ledger intact. Done when the subagent's questions are answered in the text.
+1. **Reader and genre.** Name the reader, their next action, and the matching row in the Artifact routing table below. For cross-team docs where teams lack each other's internals, plan one unified end-to-end current-state timeline before proposing changes. Done when reader, action, and genre are concrete; ask the user when they are not.
+2. **Ledger and baselines.** List what the text must carry: results, numbers with units and conditions, decisions, open questions, next actions. Verify every comparison rests on a real same-environment production baseline (with ablation for relaxed limits) or is framed as an absolute limit. Done when the whole ledger is grounded in verified evidence.
+3. **Layer and draft.** Read the matching template in [`shapes.md`](shapes.md) if the routing table points to one. Lead with the conclusion, organize by strict causal layers (model before mechanics), introduce new modules explicitly, and offload dense topology or multi-path logic into focused single-concept diagrams and structured comparisons. Done when the entire ledger is structured for a cold reader.
+4. **Audit and cross-asset sweep.** Audit every in-scope file—Markdown, diagram sources, chart scripts, explainers, navigation—against all six Core Standards. If responding to a critique, classify the failure mode and sweep every sibling occurrence together. Done when zero prototype residue, phantom rebuttals, layer leaks, inline source line numbers, or cross-asset mismatches remain.
+5. **Prose craft and lint.** Run `uv run <skill-dir>/scripts/technical-writing/lint.py <file>` (or stdin `-`, or a directory with `rg --files -0 <dir> -g '*.md' | xargs -0 uv run <skill-dir>/scripts/technical-writing/lint.py`; exit `0` clean, `1` hits, `2` error), then tighten phrasing against the Prose Craft principles below. Done when every lint hit is rewritten or justified by the ledger and the whole ledger stays intact.
+6. **Render and cold-read gates.** For visual or multi-file sets, run diagram diagnostics (such as `archify finalize`) and rendered checks (HTTP 200, zero broken images, zero clipping or overflow). For any doc longer than a screen, pass the text alone (zero conversation context) to a subagent to list unclear terms, unexplained jumps, or defensive tone and run the language humanizer (`<skill-dir>/references/blader-humanizer/INSTRUCTIONS.md` or `<skill-dir>/references/jiji262-humanizer-chinese/INSTRUCTIONS.md`); resolve every finding inside the text while preserving the ledger. Done when all gates pass after the final edit.
+
+## Artifact routing
+
+Load [`shapes.md`](shapes.md) only when your artifact points to a detailed template below:
 
 | Artifact | Reader's next action | Shape |
 |---|---|---|
-| Measurement or benchmark report | Decide what to do next | Conclusion and its numbers first, grouped by category and subcategory in tables, anchored to real production baselines. A long analysis goes in a second document holding the detail and raw data, linked from the summary. For benchmark charts and baseline audits, also read [`rfc-and-diagrams.md`](rfc-and-diagrams.md). |
-| RFC or cross-team architecture proposal | Align teams and stakeholders on direction, boundaries, and ownership | [`rfc-and-diagrams.md`](rfc-and-diagrams.md). |
-| Research report | Make a decision or pick a direction | [Research report](#research-report) below. |
-| Product requirements document (PRD) | Align product, ops, and engineering on behavior and acceptance without reading code | [Product requirements document](#product-requirements-document) below. |
-| Runbook or rollout checklist | Execute a procedure step by step in order | Ordered by actual execution sequence (pre-checks, pre-deploy, deploy, post-deploy, verification, rollback). Place cross-phase actions (such as pre-deploy DDL vs. post-deploy cleanup) at the phase where they run, with runnable commands and pass/stop criteria inline. |
-| Customer or external report | Understand what happened and the current conclusion | Observed facts, verified conclusion, and remaining open checks owned by our side. Do not turn a status report into a request asking the customer to collect evidence unless the user asked for an assistance request. |
-| Ticket or requirement | Pick up the work | Background stated plainly as facts, then goal, scope, and acceptance criteria, under Markdown headings with lists. |
-| API field or parameter description | Fill in the field | The field's purpose in one short phrase, about ten Chinese characters. Constraints live in the constraint attributes; implementation stays out. For Tencent Cloud YunAPI, also follow `~/.agents/skills/tencentcloud-yunapi/SKILL.md`. |
-| Product copy | Use the product | [Product copy](#product-copy) below. |
-| Code review findings | Decide which findings to fix | [Code review findings](#code-review-findings) below. |
-| Design doc | Understand the current design | The current truth. History only where it explains the design. For multi-doc or diagram-heavy architecture sets, also read [`rfc-and-diagrams.md`](rfc-and-diagrams.md). |
-| README or cookbook | Run, adopt, or navigate the project | Quickest path to working output first, without leaking the author's local machine state. |
-| Code comment | Change the code safely | The constraint, invariant, or reason the code cannot show, usually one line. |
-| Reply or status update | Know what happened | The outcome in the first sentence, then what the reader needs to act on. |
+| RFC or cross-team architecture proposal | Align teams and stakeholders on direction, boundaries, and ownership | [`shapes.md#rfc-or-architecture-proposal`](shapes.md#rfc-or-architecture-proposal) |
+| Design doc | Understand the current design | Current truth; history only where it explains the design. |
+| Measurement or benchmark report | Decide what to do next | Conclusion and numbers first, grouped by category and subcategory in tables, anchored to real production baselines; long analysis and raw data in a linked second document. |
+| Research report | Make a decision or pick a direction | [`shapes.md#research-report`](shapes.md#research-report) |
+| Product requirements document (PRD) | Align product, ops, and engineering on behavior and acceptance without reading code | [`shapes.md#product-requirements-document`](shapes.md#product-requirements-document) |
+| Runbook or rollout checklist | Execute a procedure step by step in order | Ordered by actual execution sequence (pre-checks, pre-deploy, deploy, post-deploy, verification, rollback), placing cross-phase actions where they run, with runnable commands and pass/stop criteria inline. |
+| Customer or external report | Understand what happened and the current conclusion | Observed facts, verified conclusion, and remaining open checks owned by our side; do not ask the customer to collect evidence unless an assistance request was requested. |
+| Ticket or requirement | Pick up the work | Background as plain facts, then goal, scope, and acceptance criteria under Markdown headings with lists. |
+| API field or parameter description | Fill in the field | Purpose in one short phrase (~10 Chinese characters); constraints live in constraint attributes; implementation stays out. For Tencent Cloud YunAPI, also follow `~/.agents/skills/tencentcloud-yunapi/SKILL.md`. |
+| Product copy | Use the product | [`shapes.md#product-copy`](shapes.md#product-copy) |
+| Code review findings | Decide which findings to fix | [`shapes.md#code-review-findings`](shapes.md#code-review-findings) |
+| README or cookbook | Run, adopt, or navigate the project | Quickest path to working output first, without leaking local machine state. |
+| Code comment | Change the code safely | The durable constraint, invariant, or reason the code cannot show, usually one line. |
+| Reply or status update | Know what happened | Outcome in the first sentence, then what the reader needs to act on. |
 
-## Shapes
+## Prose craft (second priority)
 
-### Research report
+Apply these after the six Core Standards hold:
 
-Covers how open-source projects or the industry solve a problem, comparisons of price or capability, and whether to borrow from an upstream project. Research bottom up and write top down: the conclusion comes out of the investigation and goes first in the text.
-
-1. **Title**: the conclusion as a sentence.
-2. **Summary**, one screen: the question, the answer or recommendation, and the two or three findings that carry it.
-3. **Question and scope**: why the question matters now, what is in scope and what is out.
-4. **Method and sources**: repositories with version or commit, documents with their date, and how each claim was checked. Prefer primary sources: official documentation, source code at its latest version, the platform's standard documents.
-5. **Findings**, grouped under the outline of the investigation, each a fact linked to its evidence. Compare options in one table on the same criteria, with assumptions stated beside the numbers.
-6. **Recommendations**, one item each so the reader can accept or reject them one by one: what to do, why, and the cost. Rate each 采纳, 试点, 观望, or 不采用.
-7. **Alternatives**: the options not recommended and why.
-8. **Open questions** for the reader to decide.
-9. **Appendix**, or a linked second document: raw data and the list of sources.
-
-A research reply that fits one screen keeps the summary, findings, and recommendations, with sources in one line. Study one representative case in depth before generalizing. Keep every section on the question asked; a finding that does not bear on it goes.
-
-### Product requirements document
-
-Covers product requirements translated from a technical design or written for product managers, operations, and stakeholders who do not read code. Translate internal names (database tables, structs, RPCs, config keys, code paths) into product concepts and observable behavior.
-
-Open with a one-paragraph summary right under the title: what the capability is, its core model, and its primary rule or boundary. Then follow this progression (omit sections that do not apply):
-
-1. **Background and goals**: current limitation stated as plain facts, followed by bulleted outcome-oriented goals (not implementation tasks).
-2. **Applicable scenarios**: a table mapping scenario, user or business action, and default rule or tier, plus explicit scope boundaries (what is included and what reuses existing results).
-3. **Core rules**: state decision order as numbered steps and calculations as plain product formulas. Follow each abstract rule with a concrete worked example (marking illustrative numbers as examples, not production defaults) and explicitly state what the rule does *not* change (invariants, non-preemption, backward compatibility).
-4. **Limits, merging, and boundaries**: define each constraint separately (such as resource-level vs. account-level limits), show cross-dimension behavior in a table with examples, and list explicit non-merge boundaries.
-5. **User experience and outcomes**: how users wait, query status, handle timeouts or failures, and reuse in-flight or completed work.
-6. **Operations and management**: a table of configurable settings (setting, default or convention, effective scope and timing), a numbered list of supported management operations, and precedence/fallback rules when rules are added, updated, or deleted.
-7. **Acceptance criteria**: a numbered table (`| ID | Scenario | Expected outcome |`) where each row is independently verifiable, covering main paths, precedence and edge cases, concurrency and failure recovery, live config changes, and compatibility with existing callers.
-
-### Product copy
-
-Covers page and wizard text, help text, error messages, one-line introductions of a product or component, demo narration, and promotional articles with their titles. The reader is a customer using the product.
-
-- State the rule or effect the user sees. Implementation stays out: how the service validates, where files are installed, which API path is called.
-- Cut text that does not help the current step: "next step" cards, notes that a step can be skipped and filled in later, restatements of what the user just did.
-- Describe maturity and results as they are. A demo is a demo and a preview is a preview; claims stay within what the product or the footage shows.
-- Introduce a third-party project by its official name and its own description, translated for a Chinese page, rather than by a summary of its features.
-- Keep a level voice: no lecturing, no commands such as 请勿, no blaming the user.
-- Use one term per thing, and give a button the name of the page it opens.
-
-| Kind | Shape |
-|---|---|
-| Page or wizard step | A title naming the action or object, then one sentence on what the user can do there |
-| Help text | The purpose in a short phrase, then the constraints the user must meet: range, default, unit |
-| Error message | What happened, then what the user can do; an error code only as a diagnostic |
-| One-line introduction | What it is, who it is for, and the problem it solves, in the project's own words where they exist |
-| Demo narration or article | The customer's problem, the solution, then what the demo or data shows; the title names the subject first and states its real maturity |
-
-Chinese copy addresses the reader as 你. Put a space between Chinese and Latin letters or numbers, write statistics in Arabic numerals, leave the full stop off labels, titles, input hints, and table cells, and keep exclamation marks for greetings and congratulations.
-
-### Code review findings
-
-Markdown, findings sorted by severity, each in this form:
-
-```markdown
-## [P1] <title naming the defect>
-
-- 代码路径：<path relative to the repository root>:<line>
-- 来源：本次引入 | 存量
-- 现象：<trigger condition and impact>
-- 推荐修复方向：<one or two sentences>
-```
-
-| Severity | Meaning | When to fix |
-|---|---|---|
-| P0 | Data loss, a security hole, or an outage on a main path | Before merge |
-| P1 | Wrong behavior or a compatibility break in a supported scenario | Before release |
-| P2 | An edge case, a maintainability issue, or a missing test | When convenient |
-
-来源 is 本次引入 when the change under review introduces the defect and 存量 when the base branch already has it.
-
-## Principles
-
-Each principle carries the name it has in the classic writing literature, so the name recalls the whole habit.
-
-**Curse of knowledge** (Pinker). The reader knows only what the text tells them. Define a term on first use and call things by their real names, never by shorthand coined during the session. A sentence that answers a question only you were asking, such as rebutting an approach nobody proposed, belongs to the session; delete it.
-
-**Bottom line up front** (Minto's pyramid). The first sentence carries the conclusion or the request. Supporting detail follows in order of importance.
-
-**Classic style** (Thomas and Turner, via Pinker). Writer and reader look at the same thing, and the writer points at it. Say what a result is: define a measurement by what it covers and state a scope as a plain fact. A result described through what it fails to prove, what was left untouched, or what the reader should avoid concluding is the author defending themselves; turn it into the positive statement.
-
-**Calibrated qualifiers.** Real uncertainty goes inside the claim it qualifies, once, with a precise word: 约, 上限, 疑似, n=5. An open question becomes the next concrete check. A risk the user should weigh gets one sentence or a question to the user. Add a qualifier only for uncertainty that exists in the evidence.
-
-**Omit needless words** (Strunk; 鲁迅「将可有可无的字、句、段删去」; Zinsser on clutter). After drafting, cut every word, sentence, and section the reader's next action does not need. Keep any qualifier that changes whether a claim is true.
-
-**Plain words** (Orwell; 余光中 on 万能动词). Use the specific verb (优化了缓存命中率, not 对缓存进行了优化) and the short common word. Skip ornaments: inflated significance, slogans, a closing line that restates the paragraph.
-
-**One name per concept** (Fowler's elegant variation). Repeat the same term every time it means the same thing; a synonym tells the reader a different thing is meant.
-
-**Production vocabulary.** Audit every newly introduced component, primitive, API path, config key, constant, and example against production domain naming. Replace prototype prefixes, ungrounded version suffixes (`:v2` with no shipped `v1`), hardcoded test IDs or paths, internal struct or macro leaks, and prompt-echo terms turned into fake proper nouns.
-
-**Strict layering and honest baselines.** Keep current pain points, target-scale design constraints, and rollout phasing in separate layers; state the model before mechanics and sink source file/line citations to references or appendices. Attribute gains strictly to the subsystem producing them, and back every comparison with an unmodified production baseline on identical hardware—or drop the comparison and report absolute measured limits without relabeling legends.
-
-**Format follows content.** Tables for enumerable facts, prose for reasoning, lists for steps or parallel items, and focused single-concept diagrams for topology, sequence, and contrast. Break inline multi-path comparisons ("Path A... whereas Path B...") and numbered inline chains into structured sub-bullets or tables. Bold marks at most the one thing a skimming reader must not miss.
+- **Curse of knowledge** (Pinker): define terms on first use; call things by their real names, never session shorthand.
+- **Bottom line up front** (Minto): first sentence carries the conclusion or request; supporting detail follows by importance.
+- **Classic style** (Thomas and Turner): define a result by what it covers and state scope as a plain fact rather than listing what it fails to prove or left untouched.
+- **Calibrated qualifiers**: put real uncertainty inside the claim it qualifies, once, with a precise word (约, 上限, 疑似, n=5); turn open questions into concrete checks.
+- **Omit needless words** (Strunk; 鲁迅; Zinsser): cut words, sentences, and sections the reader's next action does not need, keeping qualifiers that change truth value.
+- **Plain words** (Orwell; 余光中): prefer specific verbs (优化了缓存命中率 over 对缓存进行了优化) and common words; cut inflated significance, slogans, and recap closers.
+- **One name per concept** (Fowler): repeat the same term whenever referring to the same concept; bold at most one thing per line or paragraph.
 
 ## Register
 
-Technical text keeps a neutral voice. Leave out first-person anecdotes, feelings, and rhetorical questions, and keep sentence rhythm natural rather than deliberately varied. Dashes, passive voice, and adverbs are fine where they are the plain choice. A lint hit or humanizer pattern is a signal to reread the sentence; the reader's next action decides the fix.
+Keep a plain, neutral engineering voice: no first-person anecdotes, feelings, or rhetorical questions, and natural sentence rhythm. Dashes, passive voice, and adverbs are fine where they are the plain choice. A lint hit or humanizer flag is a signal to reread; the reader's next action decides the fix.

@@ -121,21 +121,47 @@ RULES: list[tuple[str, re.Pattern[str], str]] = [
 
 FENCE = re.compile(r"^\s*(```|~~~)")
 INLINE_CODE = re.compile(r"`[^`\n]*`")
+MD_LINK_URL = re.compile(r"\]\([^)\n]+\)")
+HEADING = re.compile(r"^\s*(#{1,6})\s+(.+?)\s*$")
+REF_HEADING = re.compile(
+    r"^(?:§?\d+(?:\.\d+)*\.?\s+)?(?:(?:references|sources|appendix)\b|参考|出处|附录|数据出处)",
+    I,
+)
+REVIEW_PATH_LINE = re.compile(r"^\s*-\s*代码路径[：:]")
+INLINE_SOURCE_LINE = re.compile(
+    r"(?<![/\w.-])[\w.-]+(?:/[\w.-]+)*\.(?:go|rs|py|ts|tsx|js|jsx|c|cc|cpp|h|hpp|java|kt|rb|sh|yaml|yml|toml|json|sql|proto):\d+(?:-\d+)?\b"
+)
 
 
 def lint(name: str, text: str) -> int:
     hits = 0
     in_fence = False
+    ref_heading_level: int | None = None
     for lineno, line in enumerate(text.splitlines(), 1):
         if FENCE.match(line):
             in_fence = not in_fence
             continue
         if in_fence:
             continue
+        if hm := HEADING.match(line):
+            level = len(hm.group(1))
+            title = hm.group(2).strip()
+            if REF_HEADING.match(title):
+                ref_heading_level = level
+            elif ref_heading_level is not None and level <= ref_heading_level:
+                ref_heading_level = None
         prose = INLINE_CODE.sub(lambda m: " " * len(m.group()), line)
         for rule, pattern, hint in RULES:
             for m in pattern.finditer(prose):
                 print(f"{name}:{lineno}: {rule}: {m.group().strip()[:60]} ({hint})")
+                hits += 1
+        if ref_heading_level is None and not REVIEW_PATH_LINE.match(line):
+            cleaned = MD_LINK_URL.sub("]()", line)
+            for m in INLINE_SOURCE_LINE.finditer(cleaned):
+                print(
+                    f"{name}:{lineno}: inline-source-line: {m.group()[:60]} "
+                    "(move source line citations to References or appendix)"
+                )
                 hits += 1
     return hits
 
