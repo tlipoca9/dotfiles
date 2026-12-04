@@ -138,3 +138,27 @@ On first mention of a domain term, tool, or config field, state its business pur
 A measurement report divided 7-day completed tasks by total time and labeled it "预热吞吐" ("吞吐是这么算的？"); a DB load estimate answered with SQL latency budgets while calling other regions "暂有余量" ("负载呢"); a troubleshooting reply treated a log warning or an external report's "拒收" claim as confirmed root cause before checking the actual code branch or raw HTTP response.
 
 State the observed metric or raw response with its sample definition and conditions first (completion rate over idle-inclusive wall time, SQL duration vs. CPU/IO utilization, external report claim vs. raw `HTTP 200 / returnCode=1101`). Keep conclusions within what those observations establish, and name the missing measurement or check directly.
+
+## Prototype residue and prompt echo left in production docs
+
+An architecture RFC kept PoC identifiers (`hs-forwarder`, `net_intercept:v2` with no shipped `v1`, hardcoded magic constants, real test-node IDs) and copied a colloquial conversation phrase ("按 K8s 官方规范设计 CRD") into a self-contradictory title ("Kubernetes 官方标准 CRD"). Verdicts: "文档中不应该有原型命名，要按生产级别编写," "看不懂为什么这个原语这么命名," and "这个‘官方标准’何意味？这个属于什么问题？"
+
+Audit every newly introduced component, primitive, API path, constant, and example across docs, diagrams, charts, and navigation as one set. Align names to production domain vocabulary, start new interfaces at `v1`, and strip prompt-echo qualifiers.
+
+## Causal layers and subsystem gains mixed together
+
+An L4 networking RFC listed "百倍规模下全集群路由表过载" (a scale constraint justifying location-encoded IPv6) and "独立上线窗口" (a phasing decision) inside "现网结构性瓶颈," credited Sidecar-removal CPU savings to a combined "dual-track" headline, and added meta-sections emphasizing "零依赖" after decoupling two projects. Verdicts: "这个是我们选择 ipv6 的原因吧？怎么放一起了？" and "什么逼双主线说明…你这不就是为实质性不存在的东西加说明或者反向防御."
+
+Separate current production pain, design-choice constraints, and rollout phasing into distinct sections. Describe independent projects directly and state dependencies only where they actually meet; credit every benefit only to the subsystem that creates it.
+
+## Prototype draft relabeled as "before" baseline
+
+A benchmark chart compared a tuned build against an early unoptimized draft (and a QoS-throttled run against an unthrottled run, labeled `4.16×`). When asked whether the grey bar was the current production version, the draft proposed renaming the legend to "新方案初版（默认配置）." Verdicts: "谁关心你的初版呢？" and "你是不是应该先实测，然后再按这个口径修改呢?"
+
+Never salvage a strawman comparison by changing the legend. Measure the unmodified production baseline on identical hardware with ablation separating limit relaxations from architectural gains—or drop the comparison bar and report absolute measured limits.
+
+## Multi-path branches jammed into paragraphs and code archaeology inline
+
+An RFC packed Path A and Path B comparisons into a single prose paragraph and dropped source line numbers (`muxer.rs:404-425`) and session rebuttals ("为何不再需要改 X", "严禁复用全局调试配置") directly into architecture prose. Verdicts: "这种路径 A 和路径 B 能更明显一点吗？挤在同一段有点难以阅读吧？" and "这个你读得懂？我怎么看不懂？"
+
+Explain the model first (who connects to whom, how isolation and authority work) in positive steady-state prose, break parallel paths into indented sub-bullets or tables, and move file/line citations to an end-of-doc References section. When fixing one spot, sweep every sibling document and diagram for the same pattern.
