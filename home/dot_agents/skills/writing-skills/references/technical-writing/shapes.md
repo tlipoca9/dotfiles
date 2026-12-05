@@ -14,6 +14,8 @@ Covers cross-team direction, system boundaries, trade-offs, and ownership before
 6. **Impact and evidence**: expected capacity, latency, or cost impact anchored to live production baselines, with focused supporting measurements and a link to the full benchmark appendix.
 7. **Ownership, rollout, and decisions needed**: team boundaries, phased delivery, and explicit options for review sign-off.
 
+Before sharing across teams, run an **adversarial stakeholder red-team pass** as the skeptical partner architect (checking security/permission boundaries, capacity and upgrade-headroom accounting, hot-path contracts, and scope proportionality so example quotas or unbounded privilege flags do not trigger pushback), and verify external share links do not expose unrelated internal roadmaps.
+
 ## Research report
 
 Covers how open-source projects or the industry solve a problem, comparisons of price or capability, and whether to borrow from an upstream project. Research bottom up and write top down: the conclusion comes out of the investigation and goes first in the text.

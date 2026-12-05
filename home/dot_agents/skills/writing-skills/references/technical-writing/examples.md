@@ -69,6 +69,30 @@ A measurement report divided 7-day completed tasks by total time and labeled it 
 
 State the observed metric or raw response with its sample definition and conditions first (completion rate over idle-inclusive wall time, SQL duration vs. CPU/IO utilization, external report claim vs. raw `HTTP 200 / returnCode=1101`). Keep conclusions within what those observations establish, and name the missing measurement or check directly.
 
+### Micro-polishing loops blind to macro and adversarial defects
+
+A 6-doc RFC suite passed 9 rounds of prose-only cold reads and `lint.py` (fixing casing like `ZeroProxy` → `zeroproxy`, unit conversions, and typos), yet still shipped with diagram-less dense mechanism sections, 200+ bloated table cells, missing site navigation entries, and cross-team alignment loopholes (unbounded `syscalls` passthrough, a 3× oversized quota example that exposed an unannounced roadmap, missing hot-path contracts, and an unexplained P95 latency spike). Verdicts: "为什么我还能找到这么多问题呢？在 writing skill 完美审过之后？" and "而且后期感觉都在抓一些细节，大的地方就看不见了."
+
+Always run **Stage A (adversarial stakeholder red-team + section-by-section diagram/table density + rendered desktop/mobile visual QA)** before **Stage B (structural lint + at most 1–2 micro prose passes)**. Never run 5+ repetitive prose-polishing loops.
+
+### Opening conclusion destroyed by nested parentheses and backtick zebra-striping
+
+To satisfy "expand every acronym on first use," an RFC jammed full Chinese/English expansions in nested parentheses plus backticked ordinary component names and numbers into a single 6-line opening conclusion paragraph. Verdict: "这段话什么问题？我读不下去."
+
+Keep opening conclusions to 2–4 short scannable bullets using plain short names; move acronym expansions into a collapsible glossary or first detailed body section, eliminate nested parentheses in prose, and reserve backticks for literal paths, fields, APIs, config keys, and code.
+
+### Dense mechanism sections with no diagrams and bloated table cells
+
+An architecture RFC left multiple consecutive sections (connection isolation, host guardrails, rolling upgrade sequence, self-heal state reconciliation) as pure prose walls and packed 150–250-character multi-clause paragraphs into narrow table cells. Verdicts: "为什么 2.2 节没图？" and "还有，这种你不觉得难受吗？"
+
+Audit diagram coverage section-by-section before finishing: any section carrying multi-hop topology, async sequences, state machines, or >=3-way trade-offs needs a single-concept diagram. Keep table cells brief and scannable; move multi-step explanations into indented sub-bullets or dedicated subsections.
+
+### Diagrams and pages passing automated finalize while failing visual QA
+
+Architecture diagrams and charts passed `archify finalize` (0 overlaps/crossovers) while rendering floating concept boxes instead of physical host/VM boundaries, misused `database` icons generating bogus purple storage legends, 20–35% right-side dead voids, missing zero-baseline axes, disconnected frame borders, and clipped mobile 390px topbars. Verdicts: "图太抽象," "统计图看不懂," "框边和文字很割裂," and "为什么 31 号图有这么多问题？"
+
+Automated `finalize` and `lint.py` exit codes are prerequisites, never visual sign-off. Inspect actual rendered desktop (`~1280px`) and mobile (`~390px`) captures (via a Visual QA pass) for diagram domain semantics, chart axes/legends, table width, contrast, and responsive layout before delivering.
+
 ### Terms and change scope stated without purpose or trigger condition
 
 A config change asked whether to replace a `PID` without explaining where it is used; a wrap-up listed `testenv` changes without saying what `testenv` is; a change-impact note summarized extra RPCs as "有限速的冷创建、重建" and missed template-hit creates. Verdicts: "先说明用途，然后我来判断", "啥意思，详细解释下 testenv", and "有限速的冷创建、重建：这个是指啥？"

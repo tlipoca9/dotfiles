@@ -13,7 +13,7 @@ Each **sub-skill** lives in `references/<name>/` with its entry point at `refere
 
 ## Running a sub-skill
 
-1. Writing, reorganizing, or auditing anything a person reads: run `technical-writing` first. It enforces document engineering standards (zero-context steady-state truth, production vocabulary, strict causal layering, human cognitive ergonomics, honest baselines, and cross-asset sweeps) before prose linting and a cold-read humanizer pass.
+1. Writing, reorganizing, or auditing anything a person reads: run `technical-writing` first. It enforces document engineering standards (zero-context steady-state truth, production vocabulary, strict causal layering, human cognitive ergonomics, honest baselines, and macro-first red-team/visual review before bounded micro-polishing) ahead of prose linting and cold-read passes.
 2. Reviewing or rewriting existing prose for AI tells only: run the humanizer for the text's language, keeping technical text in the neutral register `technical-writing` describes.
    - **Fact fidelity**: when running a humanizer on technical prose, rewrite phrasing only. Never introduce facts, numbers, dates, or opinions outside the source material and the `technical-writing` ledger, even where an upstream humanizer allows adding "known" detail.
 3. Read the chosen `INSTRUCTIONS.md` in full and follow it. Links and paths inside resolve from that file's folder; `<skill-dir>` means this router's folder.
