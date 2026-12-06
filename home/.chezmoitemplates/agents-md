@@ -164,6 +164,12 @@ Inspect large local JSON, JSONL, YAML, or tool spill files (`output.txt`) with
 Do not run back-to-back exploratory `python3 -c` probes on the same file; when
 complex custom logic is genuinely needed, write one complete script.
 
+## Session inspection
+
+When inspecting referenced Paseo sessions (`agentId`), Antigravity/Codex/Cursor
+transcripts, or `paseo.db`, use `session-query` (`list`, `show`, `search`,
+`turns`, `db`) rather than writing ad-hoc Python parsers.
+
 ## Diagrams
 
 [archify explainer: on-demand]

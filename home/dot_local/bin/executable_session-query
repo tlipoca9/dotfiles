@@ -1,0 +1,4 @@
+#!/usr/bin/env node
+import { runMain } from "../lib/session-query/main.mjs";
+
+process.exitCode = await runMain(process.argv.slice(2));
