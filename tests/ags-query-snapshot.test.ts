@@ -2127,4 +2127,165 @@ test("snapshot graceful partial degradation (timeout, HTTP 500, EXPLAIN block, t
 			await harness.close();
 		}
 	});
+
+	await t.test("single-region snapshot attaches region_group for agr* sources (not cube) and merges 41m latency-cpu waves into CST wide table preserving anchor + slow peak + cross-service slow SQL", async () => {
+		const harness = await startFakeUpstreams();
+		const agsLogCalls: Array<{ tool: string; args: Record<string, unknown> }> = [];
+		const startMs = Date.parse("2026-12-04T17:20:00.000Z"); // 2026-12-05 01:20 CST
+
+		harness.ags.onToolCall = (tool, args) => {
+			if (tool === "query_log_histogram" || tool === "search_logs") {
+				agsLogCalls.push({ tool, args });
+				assertLiveAgsLogArgs(tool, args);
+			}
+			if (tool === "query_log_histogram") {
+				return {
+					json: {
+						total_count: 150,
+						buckets: [
+							{ start_ms: Date.parse("2026-12-05T01:40:00+08:00"), count: 150 },
+						],
+					},
+				};
+			}
+			return { json: { logs: [] } };
+		};
+
+		harness.zhiyan.onToolCall = (_tool, args) => {
+			const body = String(args.json_content ?? "");
+			if (body.includes("Telemetry system initialized")) {
+				return {
+					json: {
+						hits: {
+							total: { value: 1, relation: "eq" },
+							hits: [
+								{
+									_source: {
+										"@timestamp": "2026-12-04T23:24:52+08:00",
+										service_name: "sandhub",
+										service_version: "v20261204.1",
+										message: "Telemetry system initialized",
+									},
+								},
+							],
+						},
+					},
+				};
+			}
+			if (body.includes("by_service")) {
+				return {
+					json: {
+						hits: { total: { value: 10000, relation: "gte" }, hits: [] },
+						aggregations: {
+							by_service: {
+								buckets: [
+									{ key: "apikey-service", doc_count: 9473 },
+									{ key: "sandhub", doc_count: 3558 },
+									{ key: "billing-worker", doc_count: 60 },
+								],
+							},
+							by_file: {
+								buckets: [
+									{
+										key: "/data/orange-ci/workspace/sandhub/internal/component/billing/cursor.go",
+										doc_count: 1454,
+									},
+								],
+							},
+						},
+					},
+				};
+			}
+			// 41-minute series with peak at 01:40 (index 20)
+			const volBuckets = Array.from({ length: 41 }, (_, i) => ({
+				key_as_string: new Date(startMs + i * 60_000).toISOString(),
+				doc_count: i === 6 ? 2245964 : 1800000,
+			}));
+			const slowBuckets = Array.from({ length: 41 }, (_, i) => ({
+				key_as_string: new Date(startMs + i * 60_000).toISOString(),
+				doc_count: i === 20 ? 3558 : 15,
+			}));
+			const bgBuckets = Array.from({ length: 41 }, (_, i) => ({
+				key_as_string: new Date(startMs + i * 60_000).toISOString(),
+				doc_count: i === 0 ? 19820 : 10000,
+			}));
+			return {
+				json: {
+					hits: { total: { value: 10000, relation: "gte" }, hits: [] },
+					aggregations: {
+						log_volume_1m: { buckets: volBuckets },
+						slow_calls: {
+							doc_count: 4158,
+							per_minute: { buckets: slowBuckets },
+							by_file: {
+								buckets: [
+									{
+										key: "/data/orange-ci/workspace/sandhub/internal/component/billing/cursor.go",
+										doc_count: 1454,
+									},
+									{
+										key: "/data/orange-ci/workspace/sandhub/internal/repository/asyncdb/worker.go",
+										doc_count: 778,
+									},
+								],
+							},
+						},
+						background_scans: {
+							doc_count: 419820,
+							per_minute: { buckets: bgBuckets },
+						},
+					},
+				},
+			};
+		};
+
+		const client = spawnMcpClient({ env: harness.env });
+		try {
+			await client.initialize();
+			const out = extractMcpText(
+				await client.callTool("snapshot", {
+					mode: "latency-cpu",
+					region: "sh",
+					around: "2026-12-05 01:40:00",
+					window_min: 20,
+				}),
+			);
+			assert.equal(out.isError, false, out.text);
+			assert.ok(Buffer.byteLength(out.text, "utf8") <= 4096);
+
+			// agr* log calls must send both region and region_group:"domestic"
+			assert.ok(agsLogCalls.length >= 2);
+			for (const c of agsLogCalls) {
+				assert.equal(c.args.region, "ap-shanghai");
+				assert.equal(c.args.region_group, "domestic");
+			}
+
+			// Merged CST wide-table preserves 01:40 anchor & peak slow_calls, top files, and cross-service slow SQL
+			assert.match(out.text, /\| CST \| log_volume \| slow_calls \| background_scans \|/);
+			assert.match(out.text, /\| 12-05 01:40 \| 1800000 \| 3558 \| 10000 \|/);
+			assert.match(out.text, /billing\/cursor\.go \(1454\)/);
+			assert.match(out.text, /Zhiyan Cross-Service Slow SQL/);
+			assert.match(out.text, /`apikey-service` \(9473\)/);
+			assert.match(out.text, /AGS agr-billing-worker Log Histogram/);
+
+			// trace-id on single region must NOT attach region_group to cube source
+			agsLogCalls.length = 0;
+			const traceOut = extractMcpText(
+				await client.callTool("snapshot", {
+					mode: "trace-id",
+					region: "sh",
+					request_id: "req-cube-check",
+					last: "15m",
+				}),
+			);
+			assert.equal(traceOut.isError, false, traceOut.text);
+			const cubeCall = agsLogCalls.find((c) => c.args.source === "cube");
+			assert.ok(cubeCall, "Expected cube search_logs call");
+			assert.equal(cubeCall.args.region, "ap-shanghai");
+			assert.equal("region_group" in cubeCall.args, false);
+		} finally {
+			await client.close();
+			await harness.close();
+		}
+	});
 });

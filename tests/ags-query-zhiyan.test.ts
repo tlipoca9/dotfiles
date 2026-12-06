@@ -1414,4 +1414,55 @@ test("zhiyan_search compacts ES aggregations into Markdown tables, strips ES met
 			}
 		},
 	);
+
+	await t.test(
+		"formats UTC date_histogram buckets as CST and surfaces late peaks + stats when >25 buckets",
+		async () => {
+			const harness = await startFakeUpstreams();
+			const startMs = Date.parse("2026-12-04T17:00:00.000Z"); // 2026-12-05 01:00 CST
+			const buckets = Array.from({ length: 60 }, (_, i) => ({
+				key_as_string: new Date(startMs + i * 60_000).toISOString(),
+				doc_count: i === 40 ? 9876 : 100 + (i % 5),
+			}));
+			harness.zhiyan.onToolCall = (name) => {
+				if (name !== "SearchLog") return { json: {} };
+				return {
+					json: {
+						hits: { total: { value: 10000, relation: "gte" }, hits: [] },
+						aggregations: {
+							by_1m: { buckets },
+						},
+					},
+				};
+			};
+			const client = spawnMcpClient({ env: harness.env });
+			try {
+				await client.initialize();
+				const res = extractMcpText(
+					await client.callTool("zhiyan_search", {
+						region: "sh",
+						start_time: "2026-12-05T01:00:00+08:00",
+						end_time: "2026-12-05T02:00:00+08:00",
+						json_content: JSON.stringify({
+							aggs: {
+								by_1m: {
+									date_histogram: { field: "@timestamp", fixed_interval: "1m" },
+								},
+							},
+						}),
+					}),
+				);
+				assert.equal(res.isError, false, res.text);
+				assert.match(res.text, /\| CST \| Count \|/);
+				assert.match(res.text, /Stats \(all 60 buckets\):.*max=9876 \(peak 12-05 01:40\)/);
+				assert.match(res.text, /\| 12-05 01:40 \| 9876 \|/);
+				// Boundary buckets are also preserved in CST
+				assert.match(res.text, /\| 12-05 01:00 \|/);
+				assert.match(res.text, /\| 12-05 01:59 \|/);
+			} finally {
+				await client.close();
+				await harness.close();
+			}
+		},
+	);
 });

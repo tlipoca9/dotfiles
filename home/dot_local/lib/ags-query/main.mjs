@@ -24,7 +24,48 @@ Modes:
   ags-query sql <sql> [options]        Run guarded read-only SQL (CLI supports --allow-full-scan)
   ags-query zhiyan [options]           Search/aggregate Zhiyan ES logs
   ags-query snapshot <mode> [options]  Run concurrent AGS + Zhiyan incident snapshot
+
+Run "ags-query <command> --help" for subcommand flags.
 `;
+
+const SUBCOMMAND_USAGE = Object.freeze({
+	"list-tools": `Usage: ags-query list-tools [--source ags|zhiyan|all] [--filter <substr>] [--schema [tool]] [--include-schema] [--no-cache] [--timeout-ms <ms>]
+`,
+	call: `Usage: ags-query call <ags|zhiyan> <tool> ['<json-args>'] [--no-cache] [--timeout-ms <ms>]
+`,
+	"read-resource": `Usage: ags-query read-resource [list|instructions|skill://...] [--no-cache] [--timeout-ms <ms>]
+`,
+	sql: `Usage: ags-query sql "<SQL>" --database <db> (--region <cloud-region> | --regions <r1,r2> | --multi-region) [--limit <n>] [--allow-full-scan] [--max-execution-time-ms <ms>] [--no-cache]
+`,
+	zhiyan: `Usage: ags-query zhiyan (--region <alias|group> | --index-name-list <i1,i2>) [--index-type log|trace] [--service-name <svc>] [--query '<lucene>'] [--json-content '<es-json>'] [--last 30m | --around '<ts>' --window-min 15 | --start-time '<ts>' --end-time '<ts>'] [--size <n>] [--raw-json] [--no-cache]
+`,
+	snapshot: `Usage: ags-query snapshot <create-drop|latency-cpu|gateway-502|trace-id> [--region <alias|group>] [--last 30m | --around '<ts>' --window-min 15 | --start-time '<ts>' --end-time '<ts>'] [--service-name <svc>] [--app-id <id>] [--tool-id <id>] [--instance-id <id>] [--request-id <id>] [--trace-id <id>] [--no-cache]
+`,
+});
+
+function hasHelpFlag(tokens) {
+	for (const tok of tokens) {
+		if (tok === "--") break;
+		if (tok === "--help" || tok === "-h") return true;
+	}
+	return false;
+}
+
+function assertKnownFlags(flags, allowedFlags, subcommand) {
+	for (const key of Object.keys(flags)) {
+		if (!allowedFlags.has(key)) {
+			const allowed = Array.from(allowedFlags)
+				.map((f) => `--${f}`)
+				.sort()
+				.join(", ");
+			throw new AgsQueryError(
+				"INVALID_ARGS",
+				`Unknown flag --${key} for "${subcommand}". Allowed flags: ${allowed}`,
+				{ tripCircuit: false },
+			);
+		}
+	}
+}
 
 function parseJsonArg(raw, label) {
 	if (raw === undefined || raw === null || raw === "") return {};
@@ -55,7 +96,11 @@ function parseNumberFlag(raw, name) {
 	return num;
 }
 
-function parseCliTokens(tokens, booleanFlags = new Set()) {
+function parseCliTokens(
+	tokens,
+	booleanFlags = new Set(),
+	optionalValueFlags = new Set(),
+) {
 	const positionals = [];
 	const flags = {};
 	let i = 0;
@@ -78,6 +123,17 @@ function parseCliTokens(tokens, booleanFlags = new Set()) {
 			if (booleanFlags.has(key)) {
 				flags[key] = true;
 				i += 1;
+				continue;
+			}
+			if (optionalValueFlags.has(key)) {
+				const next = tokens[i + 1];
+				if (next !== undefined && !next.startsWith("-")) {
+					flags[key] = next;
+					i += 2;
+				} else {
+					flags[key] = true;
+					i += 1;
+				}
 				continue;
 			}
 			if (i + 1 >= tokens.length) {
@@ -396,7 +452,13 @@ async function runCliSubcommand(
 	const [subcommand, ...rest] = argv;
 
 	if (subcommand === "-h" || subcommand === "--help" || subcommand === "help") {
-		stdout.write(USAGE);
+		const topic = rest[0];
+		stdout.write((topic && SUBCOMMAND_USAGE[topic]) || USAGE);
+		return 0;
+	}
+
+	if (hasHelpFlag(rest) && Object.hasOwn(SUBCOMMAND_USAGE, subcommand)) {
+		stdout.write(SUBCOMMAND_USAGE[subcommand]);
 		return 0;
 	}
 
@@ -406,13 +468,39 @@ async function runCliSubcommand(
 			const { flags } = parseCliTokens(
 				rest,
 				new Set(["include-schema", "no-cache"]),
+				new Set(["schema"]),
 			);
+			assertKnownFlags(
+				flags,
+				new Set([
+					"source",
+					"filter",
+					"include-schema",
+					"schema",
+					"no-cache",
+					"timeout-ms",
+				]),
+				"list-tools",
+			);
+			const rawSchema = flags.schema;
+			const schemaBool =
+				rawSchema === true ||
+				(typeof rawSchema === "string" &&
+					rawSchema.toLowerCase() === "true");
+			const schemaToolFilter =
+				typeof rawSchema === "string" &&
+				rawSchema.toLowerCase() !== "true" &&
+				rawSchema.toLowerCase() !== "false"
+					? rawSchema
+					: undefined;
 			outcome = await gateway.dispatchTool(
 				"list_tools",
 				{
 					source: flags.source ?? "all",
-					filter: flags.filter,
-					include_schema: Boolean(flags["include-schema"]),
+					filter: flags.filter ?? schemaToolFilter,
+					include_schema: Boolean(
+						flags["include-schema"] || schemaBool || schemaToolFilter,
+					),
 					no_cache: Boolean(flags["no-cache"]),
 					...(flags["timeout-ms"] !== undefined
 						? { timeout_ms: parseNumberFlag(flags["timeout-ms"], "timeout-ms") }
@@ -424,6 +512,11 @@ async function runCliSubcommand(
 			const { positionals, flags } = parseCliTokens(
 				rest,
 				new Set(["no-cache"]),
+			);
+			assertKnownFlags(
+				flags,
+				new Set(["source", "tool", "args", "arguments", "no-cache", "timeout-ms"]),
+				"call",
 			);
 			const source = flags.source ?? positionals[0];
 			const tool = flags.tool ?? positionals[1];
@@ -447,6 +540,7 @@ async function runCliSubcommand(
 				rest,
 				new Set(["no-cache"]),
 			);
+			assertKnownFlags(flags, new Set(["uri", "no-cache", "timeout-ms"]), "read-resource");
 			const uri = flags.uri ?? positionals[0] ?? "list";
 			outcome = await gateway.dispatchTool(
 				"read_resource",
@@ -463,6 +557,24 @@ async function runCliSubcommand(
 			const { positionals, flags } = parseCliTokens(
 				rest,
 				new Set(["allow-full-scan", "multi-region", "no-cache"]),
+			);
+			assertKnownFlags(
+				flags,
+				new Set([
+					"sql",
+					"database",
+					"db",
+					"region",
+					"regions",
+					"multi-region",
+					"limit",
+					"allow-full-scan",
+					"max-execution-time-ms",
+					"max-execution-time",
+					"no-cache",
+					"timeout-ms",
+				]),
+				"sql",
 			);
 			const sql = flags.sql ?? positionals[0];
 			if (!sql) {
@@ -517,12 +629,40 @@ async function runCliSubcommand(
 				rest,
 				new Set(["raw-json", "no-cache"]),
 			);
+			assertKnownFlags(
+				flags,
+				new Set([
+					"region",
+					"index-type",
+					"index-name-list",
+					"index",
+					"query",
+					"query-string",
+					"json-content",
+					"service-name",
+					"service",
+					"source",
+					"last",
+					"around",
+					"window-min",
+					"start-time",
+					"start",
+					"end-time",
+					"end",
+					"size",
+					"raw-json",
+					"no-cache",
+					"timeout-ms",
+				]),
+				"zhiyan",
+			);
 			const zhiyanArgs = {};
 			if (flags.region) zhiyanArgs.region = flags.region;
 			if (flags["index-type"]) zhiyanArgs.index_type = flags["index-type"];
 			const idxRaw = flags["index-name-list"] ?? flags.index;
 			if (idxRaw) zhiyanArgs.index_name_list = parseListFlag(idxRaw, "index-name-list");
-			if (flags.query) zhiyanArgs.query = flags.query;
+			const queryRaw = flags.query ?? flags["query-string"];
+			if (queryRaw) zhiyanArgs.query = queryRaw;
 			if (flags["json-content"]) zhiyanArgs.json_content = flags["json-content"];
 			if (flags["service-name"] ?? flags.service) {
 				zhiyanArgs.service_name = flags["service-name"] ?? flags.service;
@@ -536,8 +676,10 @@ async function runCliSubcommand(
 					"window-min",
 				);
 			}
-			if (flags["start-time"]) zhiyanArgs.start_time = flags["start-time"];
-			if (flags["end-time"]) zhiyanArgs.end_time = flags["end-time"];
+			const startRaw = flags["start-time"] ?? flags.start;
+			const endRaw = flags["end-time"] ?? flags.end;
+			if (startRaw) zhiyanArgs.start_time = startRaw;
+			if (endRaw) zhiyanArgs.end_time = endRaw;
 			if (flags.size !== undefined) {
 				zhiyanArgs.size = parseNumberFlag(flags.size, "size");
 			}
@@ -559,6 +701,30 @@ async function runCliSubcommand(
 				rest,
 				new Set(["no-cache"]),
 			);
+			assertKnownFlags(
+				flags,
+				new Set([
+					"mode",
+					"region",
+					"last",
+					"around",
+					"window-min",
+					"start-time",
+					"start",
+					"end-time",
+					"end",
+					"app-id",
+					"tool-id",
+					"instance-id",
+					"request-id",
+					"trace-id",
+					"service-name",
+					"service",
+					"no-cache",
+					"timeout-ms",
+				]),
+				"snapshot",
+			);
 			const snapshotArgs = {};
 			const mode = flags.mode ?? positionals[0];
 			if (mode) snapshotArgs.mode = mode;
@@ -571,8 +737,10 @@ async function runCliSubcommand(
 					"window-min",
 				);
 			}
-			if (flags["start-time"]) snapshotArgs.start_time = flags["start-time"];
-			if (flags["end-time"]) snapshotArgs.end_time = flags["end-time"];
+			const startRaw = flags["start-time"] ?? flags.start;
+			const endRaw = flags["end-time"] ?? flags.end;
+			if (startRaw) snapshotArgs.start_time = startRaw;
+			if (endRaw) snapshotArgs.end_time = endRaw;
 			if (flags["app-id"]) snapshotArgs.app_id = flags["app-id"];
 			if (flags["tool-id"]) snapshotArgs.tool_id = flags["tool-id"];
 			if (flags["instance-id"]) snapshotArgs.instance_id = flags["instance-id"];

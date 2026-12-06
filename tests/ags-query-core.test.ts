@@ -1189,4 +1189,95 @@ test("Credential validation & zero secret leakage across stdout, stderr, errors,
 			await harness.close();
 		}
 	});
+
+	await t.test("CLI subcommands support --help, --schema (boolean & tool filter), flag aliases, and reject unknown flags locally", async () => {
+		const harness = await startFakeUpstreams();
+		try {
+			// Subcommand --help prints usage and exits 0 with 0 upstream calls
+			for (const sub of [
+				"list-tools",
+				"call",
+				"read-resource",
+				"sql",
+				"zhiyan",
+				"snapshot",
+			]) {
+				const res = await runCli([sub, "--help"], { env: harness.env });
+				assert.equal(res.code, 0, `${sub} --help stderr: ${res.stderr}`);
+				assert.match(res.stdout, new RegExp(`ags-query ${sub}`));
+			}
+			assert.equal(harness.ags.requests.length, 0);
+			assert.equal(harness.zhiyan.requests.length, 0);
+
+			// Unknown flags fail fast with INVALID_ARGS instead of silently running unfiltered
+			const badFlag = await runCli(
+				["zhiyan", "--region", "sh", "--bogus-flag", "abc", "--last", "10m"],
+				{ env: harness.env },
+			);
+			assert.notEqual(badFlag.code, 0);
+			const badErr = JSON.parse(badFlag.stderr) as {
+				error?: { code?: string; message?: string };
+			};
+			assert.equal(badErr.error?.code, "INVALID_ARGS");
+			assert.match(badErr.error?.message ?? "", /--bogus-flag/);
+			assert.equal(harness.zhiyan.requests.length, 0);
+
+			// list-tools --schema works both as boolean and as tool-name filter
+			const schemaBool = await runCli(
+				["list-tools", "--source", "ags", "--schema"],
+				{ env: harness.env },
+			);
+			assert.equal(schemaBool.code, 0, schemaBool.stderr);
+			const boolPayload = JSON.parse(schemaBool.stdout) as {
+				tools: Array<{ name: string; inputSchema?: unknown }>;
+			};
+			assert.ok(boolPayload.tools.length > 0);
+			assert.ok(boolPayload.tools.every((tool) => tool.inputSchema !== undefined));
+
+			const schemaNamed = await runCli(
+				["list-tools", "--source", "ags", "--schema", "query_log_histogram"],
+				{ env: harness.env },
+			);
+			assert.equal(schemaNamed.code, 0, schemaNamed.stderr);
+			const namedPayload = JSON.parse(schemaNamed.stdout) as {
+				tools: Array<{ name: string; inputSchema?: unknown }>;
+			};
+			assert.equal(namedPayload.tools.length, 1);
+			assert.equal(namedPayload.tools[0].name, "query_log_histogram");
+			assert.ok(namedPayload.tools[0].inputSchema !== undefined);
+
+			// zhiyan accepts --start / --end / --query-string aliases and forwards them properly
+			let seenStart = "";
+			let seenEnd = "";
+			let seenBody = "";
+			harness.zhiyan.onToolCall = (name, args) => {
+				if (name === "SearchLog") {
+					seenStart = String(args.start_time ?? "");
+					seenEnd = String(args.end_time ?? "");
+					seenBody = String(args.json_content ?? "");
+				}
+				return { json: { hits: { total: { value: 1, relation: "eq" }, hits: [] } } };
+			};
+			const aliasRes = await runCli(
+				[
+					"zhiyan",
+					"--region",
+					"sh",
+					"--start",
+					"2026-12-05T01:30:00+08:00",
+					"--end",
+					"2026-12-05T01:45:00+08:00",
+					"--query-string",
+					"level:warn",
+				],
+				{ env: harness.env },
+			);
+			assert.equal(aliasRes.code, 0, aliasRes.stderr);
+			assert.equal(seenStart, "2026-12-05T01:30:00+08:00");
+			assert.equal(seenEnd, "2026-12-05T01:45:00+08:00");
+			assert.match(seenBody, /level:warn/);
+		} finally {
+			await harness.close();
+		}
+	});
 });

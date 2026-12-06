@@ -18,6 +18,7 @@ import {
 	expandTimeWindow,
 	extractEsSearchMetrics,
 	extractZhiyanSearchError,
+	formatIsoKeyAsCst,
 	renderAggregationsMarkdown,
 	resolveZhiyanIndexes,
 	stripEsHitMetadata,
@@ -120,6 +121,7 @@ function buildRegionContext(regionInput) {
 			displayLabel: `${meta.cloudRegion} (${meta.shortCode})`,
 			shortCode: meta.shortCode,
 			cloudRegion: meta.cloudRegion,
+			regionGroup: meta.group ?? null,
 			agsRegionParams: { region: meta.cloudRegion },
 			baradRegions: [meta.cloudRegion],
 			isChongqingOnly,
@@ -139,10 +141,11 @@ function buildRegionContext(regionInput) {
 
 	if (meta?.kind === "group") {
 		const includesChongqing = meta.regions.some((r) => r.shortCode === "cq");
-		const agsRegionParams =
+		const regionGroup =
 			meta.group === "domestic" || meta.group === "overseas"
-				? { region_group: meta.group }
-				: {};
+				? meta.group
+				: null;
+		const agsRegionParams = regionGroup ? { region_group: regionGroup } : {};
 		const cloudRegions = meta.regions.map((r) => r.cloudRegion);
 		return {
 			input: regionInput,
@@ -150,11 +153,9 @@ function buildRegionContext(regionInput) {
 			displayLabel: meta.group,
 			shortCode: null,
 			cloudRegion: null,
+			regionGroup,
 			agsRegionParams,
-			baradRegions:
-				meta.group === "domestic" || meta.group === "overseas"
-					? cloudRegions
-					: undefined,
+			baradRegions: regionGroup ? cloudRegions : undefined,
 			isChongqingOnly: false,
 			includesChongqing,
 			staticLogIndexes: meta.regions.map((r) => r.logIndex),
@@ -177,6 +178,7 @@ function buildRegionContext(regionInput) {
 		displayLabel: normalized,
 		shortCode: null,
 		cloudRegion: normalized,
+		regionGroup: null,
 		agsRegionParams: { region: normalized },
 		baradRegions: [normalized],
 		isChongqingOnly: false,
@@ -398,6 +400,10 @@ function assertNoAgsPayloadError(parsed, rawText, tool, redact) {
 	});
 }
 
+function isAggregatedRegionGroupSource(source) {
+	return /^(?:agr|sandcred)(?:$|-)/.test(String(source ?? "").trim());
+}
+
 function buildAgsLogParams({
 	source,
 	regionCtx,
@@ -415,6 +421,15 @@ function buildAgsLogParams({
 		to: timeWindow.endTime,
 		...regionCtx.agsRegionParams,
 	};
+	// agr* and sandcred* use aggregate_by_region_group routing on ags-data-query;
+	// omitting region_group on a single-region query triggers LOG_SCOPE_REQUIRED.
+	if (
+		isAggregatedRegionGroupSource(source) &&
+		regionCtx.regionGroup &&
+		!params.region_group
+	) {
+		params.region_group = regionCtx.regionGroup;
+	}
 	if (keyword) {
 		params.keyword = keyword;
 	}
@@ -602,7 +617,7 @@ function buildLatencyCpuZhiyanBody(targetService, filters) {
 				filter: {
 					query_string: {
 						query:
-							'(duration_ms:>1000 OR latency_ms:>1000 OR "slow" OR "timeout")',
+							'((level:warn AND (sql:* OR "GORM slow" OR "slow query")) OR "SLOW SQL" OR "deadline exceeded" OR "Lock wait timeout" OR "i/o timeout" OR duration_ms:>1000 OR latency_ms:>1000)',
 					},
 				},
 				aggs: {
@@ -610,6 +625,12 @@ function buildLatencyCpuZhiyanBody(targetService, filters) {
 						date_histogram: {
 							field: "@timestamp",
 							fixed_interval: "1m",
+						},
+					},
+					by_file: {
+						terms: {
+							field: "code_file_path",
+							size: 6,
 						},
 					},
 				},
@@ -628,6 +649,35 @@ function buildLatencyCpuZhiyanBody(targetService, filters) {
 							fixed_interval: "1m",
 						},
 					},
+				},
+			},
+		},
+	});
+}
+
+function buildCrossServiceSlowSqlZhiyanBody(filters) {
+	const clauses = [
+		'(level:warn AND (sql:* OR "GORM slow" OR "slow query" OR "SLOW SQL"))',
+		...buildFilterClauses(filters),
+	];
+	return JSON.stringify({
+		size: 0,
+		query: {
+			query_string: {
+				query: clauses.join(" AND "),
+			},
+		},
+		aggs: {
+			by_service: {
+				terms: {
+					field: "service_name",
+					size: 8,
+				},
+			},
+			by_file: {
+				terms: {
+					field: "code_file_path",
+					size: 6,
 				},
 			},
 		},
@@ -863,6 +913,209 @@ function renderLogSamplesSection(title, parsed) {
 		lines.push(
 			`_... +${items.length - shown.length} more samples in spill file_`,
 		);
+	}
+	return lines.join("\n");
+}
+
+function shortSourcePath(rawPath) {
+	if (typeof rawPath !== "string") return String(rawPath ?? "-");
+	return rawPath
+		.replace(/^\/data\/orange-ci\/workspace\//, "")
+		.replace(/^\/go\/pkg\/mod\//, "pkg/");
+}
+
+function renderLatencyCpuWavesSection(title, parsed, { anchorMs = null } = {}) {
+	const metrics = extractEsSearchMetrics(parsed);
+	const aggs = metrics.aggregations;
+	const volBuckets = Array.isArray(aggs?.log_volume_1m?.buckets)
+		? aggs.log_volume_1m.buckets
+		: null;
+	const slowBuckets = Array.isArray(aggs?.slow_calls?.per_minute?.buckets)
+		? aggs.slow_calls.per_minute.buckets
+		: null;
+	const bgBuckets = Array.isArray(aggs?.background_scans?.per_minute?.buckets)
+		? aggs.background_scans.per_minute.buckets
+		: null;
+
+	if (!volBuckets && !slowBuckets && !bgBuckets) {
+		return renderZhiyanSection(title, parsed);
+	}
+
+	const byKey = new Map();
+	const ensureRow = (b) => {
+		const rawKey = String(b?.key_as_string ?? b?.key ?? "");
+		const parsedMs =
+			typeof b?.key === "number" && Number.isFinite(b.key)
+				? b.key
+				: Date.parse(rawKey);
+		const mapKey = Number.isFinite(parsedMs) ? String(parsedMs) : rawKey;
+		if (!byKey.has(mapKey)) {
+			byKey.set(mapKey, {
+				ms: Number.isFinite(parsedMs) ? parsedMs : null,
+				label: formatIsoKeyAsCst(rawKey) ?? rawKey,
+				vol: 0,
+				slow: 0,
+				bg: 0,
+			});
+		}
+		return byKey.get(mapKey);
+	};
+
+	for (const b of volBuckets ?? []) {
+		ensureRow(b).vol = Number(b?.doc_count ?? 0);
+	}
+	for (const b of slowBuckets ?? []) {
+		ensureRow(b).slow = Number(b?.doc_count ?? 0);
+	}
+	for (const b of bgBuckets ?? []) {
+		ensureRow(b).bg = Number(b?.doc_count ?? 0);
+	}
+
+	const rows = Array.from(byKey.values()).sort((a, b) => {
+		if (a.ms !== null && b.ms !== null) return a.ms - b.ms;
+		return a.label.localeCompare(b.label);
+	});
+
+	const totalDisplay =
+		metrics.totalHits === null
+			? "unknown"
+			: `${metrics.totalHits}${metrics.totalRelation === "gte" ? "+" : ""}`;
+	const slowTotal =
+		typeof aggs?.slow_calls?.doc_count === "number"
+			? aggs.slow_calls.doc_count
+			: rows.reduce((s, r) => s + r.slow, 0);
+	const bgTotal =
+		typeof aggs?.background_scans?.doc_count === "number"
+			? aggs.background_scans.doc_count
+			: rows.reduce((s, r) => s + r.bg, 0);
+
+	const peakOf = (field) => {
+		let best = rows[0] ?? null;
+		for (const r of rows) {
+			if (!best || r[field] > best[field]) best = r;
+		}
+		return best;
+	};
+
+	const lines = [
+		`### ${title}`,
+		`- Hits: **${totalDisplay}** | slow_calls: **${slowTotal}** | background_scans: **${bgTotal}** (${rows.length} mins, CST +08:00)`,
+	];
+
+	if (rows.length > 0) {
+		const pSlow = peakOf("slow");
+		const pVol = peakOf("vol");
+		const pBg = peakOf("bg");
+		lines.push(
+			`- Peaks: slow_calls **${pSlow.slow}** @ ${pSlow.label} | log_volume **${pVol.vol}** @ ${pVol.label} | bg_scans **${pBg.bg}** @ ${pBg.label}`,
+		);
+
+		const MAX_MERGED_ROWS = 14;
+		let shown = rows;
+		let clipped = false;
+		if (rows.length > MAX_MERGED_ROWS) {
+			clipped = true;
+			const picked = new Set([0, rows.length - 1]);
+			// Anchor-centered slice (+/- 2m around `around` timestamp)
+			if (anchorMs !== null) {
+				let nearestIdx = 0;
+				let bestDiff = Infinity;
+				for (let i = 0; i < rows.length; i++) {
+					if (rows[i].ms === null) continue;
+					const diff = Math.abs(rows[i].ms - anchorMs);
+					if (diff < bestDiff) {
+						bestDiff = diff;
+						nearestIdx = i;
+					}
+				}
+				for (
+					let i = Math.max(0, nearestIdx - 2);
+					i <= Math.min(rows.length - 1, nearestIdx + 2);
+					i++
+				) {
+					picked.add(i);
+				}
+			}
+			// Top slow_calls peaks
+			const bySlow = rows
+				.map((r, idx) => ({ idx, val: r.slow }))
+				.sort((a, b) => b.val - a.val || a.idx - b.idx);
+			for (const item of bySlow) {
+				if (picked.size >= MAX_MERGED_ROWS - 1) break;
+				picked.add(item.idx);
+			}
+			// Top log_volume peak
+			const byVol = rows
+				.map((r, idx) => ({ idx, val: r.vol }))
+				.sort((a, b) => b.val - a.val || a.idx - b.idx);
+			for (const item of byVol) {
+				if (picked.size >= MAX_MERGED_ROWS) break;
+				picked.add(item.idx);
+			}
+			shown = Array.from(picked)
+				.sort((a, b) => a - b)
+				.map((idx) => rows[idx]);
+		}
+
+		lines.push("| CST | log_volume | slow_calls | background_scans |");
+		lines.push("| --- | ---: | ---: | ---: |");
+		for (const r of shown) {
+			lines.push(
+				`| ${escapeMdCell(r.label, 24)} | ${r.vol} | ${r.slow} | ${r.bg} |`,
+			);
+		}
+		if (clipped) {
+			lines.push(
+				`_... showing ${shown.length} anchor+peak mins of ${rows.length} (full 1m series in spill file)_`,
+			);
+		}
+	}
+
+	const fileBuckets = Array.isArray(aggs?.slow_calls?.by_file?.buckets)
+		? aggs.slow_calls.by_file.buckets
+		: [];
+	if (fileBuckets.length > 0) {
+		const summary = fileBuckets
+			.slice(0, 6)
+			.map((b) => `${escapeMdCell(shortSourcePath(b.key), 56)} (${b.doc_count})`)
+			.join("; ");
+		lines.push(`- Slow top files: ${summary}`);
+	}
+
+	return lines.join("\n");
+}
+
+function renderCrossServiceSlowSqlSection(title, parsed) {
+	const metrics = extractEsSearchMetrics(parsed);
+	const totalDisplay =
+		metrics.totalHits === null
+			? "unknown"
+			: `${metrics.totalHits}${metrics.totalRelation === "gte" ? "+" : ""}`;
+	const lines = [`### ${title} (hits: **${totalDisplay}**)`];
+	const svcBuckets = Array.isArray(metrics.aggregations?.by_service?.buckets)
+		? metrics.aggregations.by_service.buckets
+		: [];
+	if (svcBuckets.length > 0) {
+		lines.push(
+			`- By service: ${svcBuckets
+				.slice(0, 8)
+				.map((b) => `\`${escapeMdCell(b.key, 32)}\` (${b.doc_count})`)
+				.join(", ")}`,
+		);
+	}
+	const fileBuckets = Array.isArray(metrics.aggregations?.by_file?.buckets)
+		? metrics.aggregations.by_file.buckets
+		: [];
+	if (fileBuckets.length > 0) {
+		lines.push(
+			`- Top files: ${fileBuckets
+				.slice(0, 6)
+				.map((b) => `${escapeMdCell(shortSourcePath(b.key), 56)} (${b.doc_count})`)
+				.join("; ")}`,
+		);
+	}
+	if (svcBuckets.length === 0 && fileBuckets.length === 0) {
+		lines.push("_No slow SQL warn logs matched in window_");
 	}
 	return lines.join("\n");
 }
@@ -1538,7 +1791,7 @@ export async function handleSnapshot({ transport, policy, args = {} }) {
 				label: `Zhiyan ${targetService} 1m Volume / Slow / Scan Waves`,
 				source: "zhiyan",
 				tool: "SearchLog",
-				kind: "zhiyan",
+				kind: "zhiyan_waves",
 				run: () =>
 					callZhiyanSearch({
 						indexType: "log",
@@ -1547,6 +1800,23 @@ export async function handleSnapshot({ transport, policy, args = {} }) {
 						jsonContent: buildLatencyCpuZhiyanBody(targetService, filters),
 					}),
 			});
+
+			if (!filters.service_name) {
+				tasks.push({
+					id: "zhiyan_cross_service_slow_sql",
+					label: "Zhiyan Cross-Service Slow SQL",
+					source: "zhiyan",
+					tool: "SearchLog",
+					kind: "zhiyan_slow_sql",
+					run: () =>
+						callZhiyanSearch({
+							indexType: "log",
+							startTime: timeWindow.startTime,
+							endTime: timeWindow.endTime,
+							jsonContent: buildCrossServiceSlowSqlZhiyanBody(filters),
+						}),
+				});
+			}
 
 			if (!regionCtx.isChongqingOnly) {
 				tasks.push({
@@ -1826,6 +2096,18 @@ export async function handleSnapshot({ transport, policy, args = {} }) {
 				sections.push({
 					id: task.id,
 					markdown: renderLogSamplesSection(task.label, parsed),
+				});
+			} else if (task.kind === "zhiyan_waves") {
+				sections.push({
+					id: task.id,
+					markdown: renderLatencyCpuWavesSection(task.label, parsed, {
+						anchorMs: timeWindow.anchorMs,
+					}),
+				});
+			} else if (task.kind === "zhiyan_slow_sql") {
+				sections.push({
+					id: task.id,
+					markdown: renderCrossServiceSlowSqlSection(task.label, parsed),
 				});
 			} else if (task.kind === "zhiyan") {
 				if (mode === "trace-id") {

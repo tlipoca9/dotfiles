@@ -667,10 +667,30 @@ function formatMetricNumber(val) {
 	return String(Math.round(val * 1000) / 1000);
 }
 
+const ISO_TS_KEY_RE =
+	/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+const MAX_SUMMARY_TIME_BUCKETS = 18;
+
+export function formatIsoKeyAsCst(rawKey) {
+	if (typeof rawKey !== "string" || !ISO_TS_KEY_RE.test(rawKey)) {
+		return null;
+	}
+	const ms = Date.parse(rawKey);
+	if (!Number.isFinite(ms)) return null;
+	const shifted = new Date(ms + DEFAULT_TZ_OFFSET_MINUTES * 60_000);
+	const mo = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+	const dd = String(shifted.getUTCDate()).padStart(2, "0");
+	const hh = String(shifted.getUTCHours()).padStart(2, "0");
+	const mi = String(shifted.getUTCMinutes()).padStart(2, "0");
+	const ss = String(shifted.getUTCSeconds()).padStart(2, "0");
+	return ss === "00" ? `${mo}-${dd} ${hh}:${mi}` : `${mo}-${dd} ${hh}:${mi}:${ss}`;
+}
+
 function summarizeSubAgg(sub) {
 	if (!sub || typeof sub !== "object") return "-";
 	if (sub.value_as_string !== undefined) {
-		return escapeMdCell(sub.value_as_string, MAX_CELL_CHARS);
+		const cst = formatIsoKeyAsCst(sub.value_as_string);
+		return escapeMdCell(cst ?? sub.value_as_string, MAX_CELL_CHARS);
 	}
 	if (sub.value !== undefined) return formatMetricNumber(sub.value);
 	if (sub.values && typeof sub.values === "object" && !Array.isArray(sub.values)) {
@@ -689,39 +709,82 @@ function summarizeSubAgg(sub) {
 	}
 	if (Array.isArray(sub.buckets)) {
 		const top = sub.buckets
-			.slice(0, 3)
-			.map((b) => `${b.key_as_string ?? b.key}(${b.doc_count ?? 0})`);
-		const suffix = sub.buckets.length > 3 ? ` +${sub.buckets.length - 3}` : "";
-		return escapeMdCell(`${top.join(", ")}${suffix}`, MAX_CELL_CHARS);
+			.slice(0, 4)
+			.map((b) => {
+				const rawK = b.key_as_string ?? b.key;
+				const label = formatIsoKeyAsCst(rawK) ?? rawK;
+				return `${label}(${b.doc_count ?? 0})`;
+			});
+		const suffix = sub.buckets.length > 4 ? ` +${sub.buckets.length - 4}` : "";
+		return escapeMdCell(`${top.join(", ")}${suffix}`, 96);
 	}
 	if (sub.buckets && typeof sub.buckets === "object") {
 		const entries = Object.entries(sub.buckets);
 		const top = entries
-			.slice(0, 3)
-			.map(([k, v]) => `${k}(${v?.doc_count ?? 0})`);
-		const suffix = entries.length > 3 ? ` +${entries.length - 3}` : "";
-		return escapeMdCell(`${top.join(", ")}${suffix}`, MAX_CELL_CHARS);
+			.slice(0, 4)
+			.map(([k, v]) => `${formatIsoKeyAsCst(k) ?? k}(${v?.doc_count ?? 0})`);
+		const suffix = entries.length > 4 ? ` +${entries.length - 4}` : "";
+		return escapeMdCell(`${top.join(", ")}${suffix}`, 96);
 	}
 	if (typeof sub.doc_count === "number") return String(sub.doc_count);
 	return "-";
+}
+
+function selectPeakAndBoundaryRows(rows, limit) {
+	const selected = new Set();
+	// Always keep first and last boundary buckets for baseline orientation.
+	if (rows.length > 0) selected.add(0);
+	if (rows.length > 1) selected.add(rows.length - 1);
+
+	const ranked = rows
+		.map((r, idx) => ({ idx, count: Number(r.count) || 0 }))
+		.sort((a, b) => b.count - a.count || a.idx - b.idx);
+
+	for (const item of ranked) {
+		if (selected.size >= limit) break;
+		selected.add(item.idx);
+	}
+	// If slots remain (e.g. small edge), include immediate neighbors of top peak.
+	if (ranked.length > 0 && selected.size < limit) {
+		const topIdx = ranked[0].idx;
+		if (topIdx > 0 && selected.size < limit) selected.add(topIdx - 1);
+		if (topIdx + 1 < rows.length && selected.size < limit) {
+			selected.add(topIdx + 1);
+		}
+	}
+	return Array.from(selected)
+		.sort((a, b) => a - b)
+		.map((idx) => rows[idx]);
 }
 
 function renderBucketTable(aggName, aggObj) {
 	const rawBuckets = aggObj.buckets;
 	let rows = [];
 	if (Array.isArray(rawBuckets)) {
-		rows = rawBuckets.map((b) => ({
-			key: b?.key_as_string ?? b?.key ?? "-",
-			count: b?.doc_count ?? 0,
-			raw: b && typeof b === "object" ? b : {},
-		}));
+		rows = rawBuckets.map((b) => {
+			const rawKey = b?.key_as_string ?? b?.key ?? "-";
+			const cst = formatIsoKeyAsCst(rawKey);
+			return {
+				key: cst ?? rawKey,
+				isIsoTime: cst !== null,
+				count: b?.doc_count ?? 0,
+				raw: b && typeof b === "object" ? b : {},
+			};
+		});
 	} else if (rawBuckets && typeof rawBuckets === "object") {
-		rows = Object.entries(rawBuckets).map(([k, v]) => ({
-			key: k,
-			count: v?.doc_count ?? 0,
-			raw: v && typeof v === "object" ? v : {},
-		}));
+		rows = Object.entries(rawBuckets).map(([k, v]) => {
+			const cst = formatIsoKeyAsCst(k);
+			return {
+				key: cst ?? k,
+				isIsoTime: cst !== null,
+				count: v?.doc_count ?? 0,
+				raw: v && typeof v === "object" ? v : {},
+			};
+		});
 	}
+
+	const isTimeSeries =
+		rows.length > 0 && rows.every((r) => r.isIsoTime);
 
 	const subColSet = new Set();
 	for (const row of rows) {
@@ -745,12 +808,42 @@ function renderBucketTable(aggName, aggObj) {
 		return lines.join("\n");
 	}
 
-	const headers = ["Key", "Count", ...subCols];
+	let shown;
+	let tailNote = "";
+	if (rows.length > MAX_RENDERED_BUCKETS) {
+		let total = 0;
+		let minVal = Infinity;
+		let maxVal = -Infinity;
+		let peakKey = rows[0].key;
+		for (const r of rows) {
+			const c = Number(r.count) || 0;
+			total += c;
+			if (c < minVal) minVal = c;
+			if (c > maxVal) {
+				maxVal = c;
+				peakKey = r.key;
+			}
+		}
+		const avg = Math.round(total / rows.length);
+		lines.push(
+			`- Stats (all ${rows.length} buckets): total=${total} | min=${minVal} | avg=${avg} | max=${maxVal} (peak ${peakKey})`,
+		);
+		if (isTimeSeries) {
+			shown = selectPeakAndBoundaryRows(rows, MAX_SUMMARY_TIME_BUCKETS);
+			tailNote = `_... showing ${shown.length} peak+boundary buckets of ${rows.length} (full series in spill file)_`;
+		} else {
+			shown = rows.slice(0, MAX_RENDERED_BUCKETS);
+			tailNote = `_... +${rows.length - shown.length} more buckets in spill file_`;
+		}
+	} else {
+		shown = rows;
+	}
+
+	const headers = [isTimeSeries ? "CST" : "Key", "Count", ...subCols];
 	const aligns = ["---", "---:", ...subCols.map(() => "---")];
 	lines.push(`| ${headers.map((h) => escapeMdCell(h, 40)).join(" | ")} |`);
 	lines.push(`| ${aligns.join(" | ")} |`);
 
-	const shown = rows.slice(0, MAX_RENDERED_BUCKETS);
 	for (const row of shown) {
 		const cells = [
 			escapeMdCell(row.key, MAX_CELL_CHARS),
@@ -759,10 +852,8 @@ function renderBucketTable(aggName, aggObj) {
 		];
 		lines.push(`| ${cells.join(" | ")} |`);
 	}
-	if (rows.length > shown.length) {
-		lines.push(
-			`_... +${rows.length - shown.length} more buckets in spill file_`,
-		);
+	if (tailNote) {
+		lines.push(tailNote);
 	}
 	return lines.join("\n");
 }
@@ -1133,6 +1224,7 @@ export function expandTimeWindow(
 
 	let startMs;
 	let endMs;
+	let anchorMs = null;
 	let startTime;
 	let endTime;
 	let source;
@@ -1166,6 +1258,7 @@ export function expandTimeWindow(
 			);
 		}
 		const halfMs = Math.round(winMin * 60_000);
+		anchorMs = anchor.ms;
 		startMs = anchor.ms - halfMs;
 		endMs = anchor.ms + halfMs;
 		startTime = formatRfc3339Offset(startMs, tzOffsetMinutes);
@@ -1197,6 +1290,7 @@ export function expandTimeWindow(
 		endTime,
 		startMs,
 		endMs,
+		anchorMs,
 		durationMs,
 		source,
 	};
