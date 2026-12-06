@@ -2,189 +2,54 @@
 
 ## Language
 
-Use Chinese by default when the user has not requested another language. Keep
-proper nouns in English.
+Use Chinese by default when the user has not requested another language; keep
+proper nouns in English. Use English for code comments, skill authoring, or
+when the artifact explicitly calls for it, and preserve existing language when
+editing.
 
-Use English when the artifact or context explicitly calls for it, including
-code comments and skill authoring. When editing existing content, preserve its
-established language unless the task requires changing it.
+## Durable state and verification
 
-## Durable repository state
-
-Repository contents are long-lived state.
-
-Only add or keep code, tests, documentation, scripts, configuration, or other
-artifacts when they serve a purpose beyond the current task and conversation.
-
-Do not persist task-local artifacts such as:
-
-- scratch files
-- temporary scripts or debug helpers
-- investigation notes or intermediate plans
-- generated reports or command output
-- ad-hoc fixtures or test data
-- exploratory programs
-- temporary tests
-
-Use temporary locations outside the repository when such artifacts are needed.
-
-When you encounter a clearly task-local artifact in the area affected by the
-current task, remove it rather than preserving, extending, documenting, or
-testing it.
-
-Do not perform unrelated repository-wide cleanup. If an existing artifact may
-have an intentional long-term purpose and that purpose is unclear, leave it
-unchanged.
-
-Before finishing, inspect the task's diff and remove artifacts whose only
-purpose was the implementation process.
-
-## Tests and verification
-
-Tests should protect durable behavior, contracts, invariants, or regressions.
-
-Do not add or keep a test solely because a file, helper, implementation detail,
-temporary scaffold, or task-local artifact exists.
-
-TDD applies to durable behavior, not temporary implementation scaffolding.
-Prefer tests that remain meaningful after reasonable refactoring.
-
-Do not change, weaken, skip, or bypass a test merely to make the implementation
-pass. A test may change when the intended behavior has changed or independent
-evidence shows that the test is incorrect.
-
-Verification must be capable of failing and must exercise the behavior layer
-being claimed.
-
-Do not claim that something works, passes, or is verified unless a relevant
-check was actually executed after the final change. State clearly what was
-verified and what remains unverified.
-
-## Documentation
-
-Documentation must stand on its own.
-
-Write the current repository truth, not the history of the conversation,
-investigation, or implementation process.
-
-Do not assume the reader has access to prior discussion. Do not reference
-"what we discussed", "the previous proposal", or other unstated context.
-
-Include rejected alternatives or historical reasoning only when they are
-necessary to understand the current design. Use an ADR or another dedicated
-historical record when decision history itself must be preserved.
-
-Source comments are documentation. Comments should explain durable,
-non-obvious constraints, invariants, or rationale. Do not use comments as
-change logs, implementation journals, or records of the conversation that
-produced the code.
-
-## Writing
-
-Write every reply, document, comment, and message for one colleague who
-arrives without this conversation. Open with the result or the request, call
-things by their real names, and state behavior, scope, and results as what
-they are. Put real uncertainty inside the claim it qualifies, once, with a
-precise word, and turn an open question into the next check. Keep the plain,
-neutral register of an engineer explaining their work to a peer.
-
-Before writing a report, ticket, design doc, API description, or PR body, read
-`~/.agents/skills/writing-skills/SKILL.md` and follow it.
-
-## Domain understanding and design
-
-- Use the project's confirmed business and product vocabulary and naming
-  conventions for code names. When defining or changing domain concepts,
-  consult the project's existing domain documentation.
-- When code and domain documentation disagree about meaning or behavior,
-  surface concrete evidence and clarify the intended rule with the user before
-  building on it.
-- Keep the affected domain documentation and design decisions aligned when
-  changing domain meaning or naming in code.
-
-## Change scope
-
-Keep changes focused on the task, but do not preserve a bad design merely to
-minimize the diff.
-
-Fix the underlying design when it directly contributes to the problem, would
-otherwise force new code to reinforce a flawed pattern, or can be substantially
-simplified within the affected area.
-
-Prefer the smallest coherent solution, not the smallest diff.
-
-Do not perform unrelated cleanup, speculative redesign, or broad architectural
-changes that are not required by the task.
-
-If a significant architectural problem is discovered outside the necessary
-scope, report it rather than silently expanding the task.
+- Keep repository contents durable: place scratch files, temporary scripts,
+  notes, and generated reports outside the repo, and strip task-local artifacts
+  from the diff before finishing.
+- Keep tests tied to durable contracts and domain names aligned with project
+  documentation (surface code-vs-doc disagreements before building on them).
+- Verify behavior with checks capable of failing after the final edit, and
+  state clearly what was verified versus unverified.
 
 ## Working tree safety
 
-Assume unrelated working-tree changes belong to the user or another agent.
+- Treat unrelated working-tree changes as belonging to the user or another
+  agent; preserve them untouched and report conflicts instead of discarding or
+  silently resolving them.
+- Never run repository-wide destructive git operations (`git reset --hard`,
+  `git checkout -- .`, `git restore .`, `git clean`, `git stash`).
+- Commit, amend, rebase, or push only when explicitly requested (an invoked
+  workflow skill that explicitly authorizes local commits or local history
+  compression covers those local actions; pushing always requires an explicit
+  request). When staging, stage only the specific task files rather than
+  `git add .` or `git add -A`.
 
-Do not revert, overwrite, delete, stage, or reformat changes outside the current
-task.
+## Skill and tool pointers
 
-Never use repository-wide destructive operations such as:
-
-- `git reset --hard`
-- `git checkout -- .`
-- `git restore .`
-- `git clean`
-- `git stash`
-
-Do not commit, amend, rebase, or push unless explicitly requested (an invoked
-workflow skill that explicitly authorizes local commits or local history
-compression covers those local git actions; pushing still requires an explicit
-request).
-
-When staging is requested, stage only the specific files changed for the
-current task. Do not use `git add .` or `git add -A`.
-
-If unrelated or concurrent changes conflict with the task, report the conflict
-instead of discarding or silently resolving those changes.
-
-## Database safety
-
-Treat every shared, staging, pre-prod, and production database—including
-read-only replicas—as live production infrastructure.
-
-Before running any ad-hoc query against a live database or drafting production
-data-fix SQL, read `~/.agents/skills/prod-db-safety/SKILL.md` and follow it.
-Inspect table size and indexes on that exact instance, run `EXPLAIN` (never
-`EXPLAIN ANALYZE`) before querying, and enforce a session execution timeout
-plus read-only transaction mode on every inspection connection.
-
-## Local structured data
-
-Inspect large local JSON, JSONL, YAML, or tool spill files (`output.txt`) with
-`dataq outline`, then `dataq query --batch` (`dataq sqlite` for local SQLite).
-
-Do not run back-to-back exploratory `python3 -c` probes on the same file; when
-complex custom logic is genuinely needed, write one complete script.
-
-## Session inspection
-
-When inspecting referenced Paseo sessions (`agentId`), Antigravity/Codex/Cursor
-transcripts, or `paseo.db`, use `session-query` (`list`, `show`, `search`,
-`turns`, `db`) rather than writing ad-hoc Python parsers.
-
-## Diagrams
-
-[archify explainer: on-demand]
-
-Generate an Archify one-page Explainer only when explicitly requested; do not
-proactively offer one at the end of regular replies.
+- **Human-facing writing** (reports, RFCs, design docs, PRDs, tickets, API
+  descriptions, PR bodies, product copy): read
+  `~/.agents/skills/writing-skills/SKILL.md` and follow it. Keep replies plain,
+  direct, and cold-readable for a peer without this conversation.
+- **Live databases** (shared, staging, pre-prod, production, including
+  read-only replicas): read `~/.agents/skills/prod-db-safety/SKILL.md` before
+  running ad-hoc SQL or authoring data-fix runbooks.
+- **Local structured data** (large JSON, JSONL, YAML, `output.txt` spills, or
+  local SQLite): inspect with `dataq outline`, then `dataq query --batch` (or
+  `dataq sqlite`); write one complete script when complex custom logic is
+  needed instead of chained `python3 -c` probes.
+- **Session inspection** (Paseo `agentId`, Antigravity/Codex/Cursor
+  transcripts, `paseo.db`): use `session-query` (`list`, `show`, `search`,
+  `turns`, `db`).
+- **Diagrams**: `[archify explainer: on-demand]` — generate an Archify one-page
+  Explainer only when explicitly requested.
 {{- if eq .chezmoi.os "darwin" }}
-
-## Dotfiles
-
-Home-directory configuration on this Mac is managed by chezmoi from a dotfiles
-repository. Change the dotfiles source, not the deployed file; a deployed file
-edited in place is overwritten by the next apply.
-
-Before changing any agent configuration (AGENTS.md, skills, MCP servers, or
-Antigravity, Codex, Cursor, and Pi settings) or any other chezmoi-managed file,
-read `~/.agents/skills/dotfiles-skills/SKILL.md` and follow it.
+- **Dotfiles**: home-directory configuration on this Mac is managed by chezmoi;
+  read `~/.agents/skills/dotfiles-skills/SKILL.md` and edit the dotfiles source
+  rather than deployed targets.
 {{- end }}
