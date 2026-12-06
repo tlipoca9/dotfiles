@@ -156,6 +156,14 @@ Inspect table size and indexes on that exact instance, run `EXPLAIN` (never
 `EXPLAIN ANALYZE`) before querying, and enforce a session execution timeout
 plus read-only transaction mode on every inspection connection.
 
+## Local structured data
+
+Inspect large local JSON, JSONL, YAML, or tool spill files (`output.txt`) with
+`dataq outline`, then `dataq query --batch` (`dataq sqlite` for local SQLite).
+
+Do not run back-to-back exploratory `python3 -c` probes on the same file; when
+complex custom logic is genuinely needed, write one complete script.
+
 ## Diagrams
 
 [archify explainer: on-demand]

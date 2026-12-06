@@ -29,10 +29,13 @@
 !.local
 !.local/bin
 !.local/bin/ags-query
+!.local/bin/dataq
 !.local/bin/firecrawl-mcp
 !.local/lib
 !.local/lib/ags-query
 !.local/lib/ags-query/**
+!.local/lib/dataq
+!.local/lib/dataq/**
 !.ssh
 !.ssh/id_ed25519
 !.ssh/id_ed25519.pub
