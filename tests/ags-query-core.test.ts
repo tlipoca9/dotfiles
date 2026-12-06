@@ -61,6 +61,14 @@ test("MCP lazy startup & compact 5-tool schema (<3.5KB, 0 upstream requests)", a
 					(initRes.result?.serverInfo as { name?: string })?.name,
 					"ags-query",
 				);
+				const instructions = initRes.result?.instructions;
+				assert.equal(typeof instructions, "string");
+				assert.ok(
+					Buffer.byteLength(instructions as string, "utf8") <= 1536,
+					"Expected concise MCP server instructions <= 1536 bytes",
+				);
+				assert.match(instructions as string, /index_type.*trace/);
+				assert.match(instructions as string, /SHOW TABLE STATUS/);
 
 				client.notify("notifications/initialized");
 

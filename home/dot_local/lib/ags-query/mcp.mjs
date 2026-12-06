@@ -6,6 +6,14 @@ const SERVER_INFO = Object.freeze({
 	version: "0.1.0",
 });
 
+const SERVER_INSTRUCTIONS = [
+	"Read-only gateway to AGS data query (`ags`) and Zhiyan ES (`zhiyan`). Outputs compact to <=4KB with full JSON spilled to /tmp/ags-query/.",
+	"- Start broad triage with `snapshot` (modes: create-drop, latency-cpu, gateway-502, trace-id); line 1 prints running `service_version`.",
+	"- `_log` vs `_trace` (`zhiyan_search`): in `_log`, `elapsed` is a string (ns)—never sort `elapsed:desc`; in `_trace` (`index_type: \"trace\"`), `duration` is numeric (ns) and supports ES `sum`, `percentiles`, and `sort: [{\"duration\":{\"order\":\"desc\"}}]`. Name nanosecond aggs with a `_ns` suffix (e.g. `sum_dur_ns`, `p99_ns`) for automatic ms/s formatting, and filter by `serviceName` or `attributes.value` before nested aggs to avoid ES timeouts.",
+	"- CLS routing (`call_tool` on `ags`): `query_log_histogram` and `search_logs` require `region_group` (domestic or overseas) alongside single-region `region` for `agr*`/`sandcred*`; `cq` has no CLS delivery—query Zhiyan directly.",
+	"- SQL (`call_tool` `execute_sql*`): pass cloud regions (e.g. `ap-shanghai`) and plain DB-timezone datetimes (`'YYYY-MM-DD HH:MM:SS'`, no `Z`/`+08:00`). `SELECT`/`WITH` runs an `EXPLAIN` safety gate (returning `table_indexes` on block); read-only metadata verbs (`SHOW TABLE STATUS`, `SHOW CREATE TABLE`, `SHOW INDEX`, `DESCRIBE`, `EXPLAIN`) pass through directly.",
+].join("\n");
+
 const COMPACT_TOOLS = Object.freeze([
 	{
 		name: "snapshot",
@@ -159,6 +167,7 @@ export async function runMcpStdioServer({
 					protocolVersion: requestedVersion,
 					capabilities: { tools: {} },
 					serverInfo: SERVER_INFO,
+					instructions: SERVER_INSTRUCTIONS,
 				},
 			});
 			return;

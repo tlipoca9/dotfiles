@@ -688,8 +688,6 @@ function chezmoiPathList(subcommand: "managed" | "ignored", os: TargetOs): Set<s
 
 test("chezmoiignore allows ags-query runtime and encrypted token on Linux and macOS", async (t) => {
 	const requiredTargets = [
-		".agents/skills/ags-triage/SKILL.md",
-		".agents/skills/ags-triage/references/query-cheat-sheet.md",
 		".config/ags-data-query",
 		".config/ags-data-query/token",
 		".config/ags-data-query/url",
@@ -771,7 +769,7 @@ test("age-encrypted ags-data-query token decrypts cleanly to a raw bearer token 
 	assert.equal(rawCiphertext.includes(token), false, "Ciphertext must not contain plaintext token");
 });
 
-test("age-encrypted ags-data-query URL and ags-triage skill files decrypt cleanly with zero plaintext copies in repo", () => {
+test("age-encrypted ags-data-query URL decrypts cleanly with zero plaintext copies in repo", () => {
 	const encryptedUrlPath = path.join(
 		REPO_ROOT,
 		"home/dot_config/private_ags-data-query/encrypted_private_url.age",
@@ -793,38 +791,4 @@ test("age-encrypted ags-data-query URL and ags-triage skill files decrypt cleanl
 	const urlText = decryptedUrl.stdout.replace(/\r?\n$/, "");
 	assert.match(urlText, /^https?:\/\/[^/\s]+\/mcp$/);
 	assert.equal(urlCipher.includes(urlText), false);
-
-	const skillFiles = [
-		{
-			encrypted: "home/dot_agents/skills/ags-triage/encrypted_SKILL.md.age",
-			plaintext: "home/dot_agents/skills/ags-triage/SKILL.md",
-			mustMatch: [/agr-control-gateway/, /agr-data-gateway/, /billing_stat_archive_YYYYMM/],
-		},
-		{
-			encrypted:
-				"home/dot_agents/skills/ags-triage/references/encrypted_query-cheat-sheet.md.age",
-			plaintext: "home/dot_agents/skills/ags-triage/references/query-cheat-sheet.md",
-			mustMatch: [/billing_stat_archive_YYYYMM/],
-		},
-	];
-	for (const sf of skillFiles) {
-		const encPath = path.join(REPO_ROOT, sf.encrypted);
-		const plainPath = path.join(REPO_ROOT, sf.plaintext);
-		assert.equal(existsSync(plainPath), false, `Plaintext private skill file must not exist: ${sf.plaintext}`);
-		assert.equal(existsSync(encPath), true, `Missing encrypted skill file: ${sf.encrypted}`);
-		const cipher = readFileSync(encPath, "utf8");
-		assert.equal(
-			cipher.startsWith("-----BEGIN AGE ENCRYPTED FILE-----\n") ||
-				cipher.startsWith("age-encryption.org/v1\n"),
-			true,
-			`Expected age ciphertext in ${sf.encrypted}`,
-		);
-		const dec = spawnSync("chezmoi", ["--source", REPO_ROOT, "decrypt", encPath], {
-			encoding: "utf8",
-		});
-		assert.equal(dec.status, 0, `chezmoi decrypt failed for ${sf.encrypted}: ${dec.stderr}`);
-		for (const re of sf.mustMatch) {
-			assert.match(dec.stdout, re, `Decrypted ${sf.encrypted} must match ${re}`);
-		}
-	}
 });
