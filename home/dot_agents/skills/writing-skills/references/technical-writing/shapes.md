@@ -32,6 +32,19 @@ Covers how open-source projects or the industry solve a problem, comparisons of 
 
 A research reply that fits one screen keeps the summary, findings, and recommendations, with sources in one line. Study one representative case in depth before generalizing. Keep every section on the question asked; a finding that does not bear on it goes.
 
+## Incident or troubleshooting report
+
+Covers live outages, alert triage, latency or error spikes, and single-request root-cause investigations. Layer information by progressive disclosure so a colleague grasps the conclusion in 15 seconds without losing quantitative engineering detail:
+
+1. **Conclusion (first screen)**: one plain sentence stating what triggered the incident, when, and what failed or saturated, followed by 3–4 short bullets (direct trigger and primary quantitative measure, amplification or failure condition, blast radius, running version or release attribution). State the root cause positively; keep ruled-out suspects and background noise out of the opening.
+2. **Observed evidence and comparison**: choose the compact layout that fits the incident—a timeline or wave comparison table for temporal spikes (one compact value or range per cell, sample definition stated once above the table), or a stage-by-stage breakdown for a single-request or configuration bug. Separate distinct targets (such as primary vs. replica, or failing vs. control paths) and prefer direct metrics (actual call rate, latency percentiles, time or error share) over indirect proxies.
+3. **Root-cause mechanism**: explain the causal chain in 2–4 crisp steps. Split concurrent paths or multi-hop write, retry, or lock flows into indented sub-bullets (one idea per bullet) so no single sentence packs multiple paths and nested parentheticals. Include structural amplifiers (schema/indexes, pool topology, retry loops, missing bounds) verified against live state. Keep unrelated background anomalies out of this section.
+4. **Next actions**: 2–4 concrete, ordered items separating immediate verification or mitigation from structural follow-up. Do not restate the full narrative already given above.
+5. **Evidence and coverage appendix**: keep forensic references here so body prose stays clean while remaining fully auditable:
+   - Representative end-to-end traces with per-hop stage timings (plus a control trace when comparing anomalous vs. normal paths).
+   - Version-locked source and configuration references (`<version>:<path>:<line>`).
+   - Co-occurring secondary anomalies (with quantified share) and explicit data-coverage gaps stated as plain facts.
+
 ## Product requirements document
 
 Covers product requirements translated from a technical design or written for product managers, operations, and stakeholders who do not read code. Translate internal names (database tables, structs, RPCs, config keys, code paths) into product concepts and observable behavior.
