@@ -1,18 +1,70 @@
 [mcp.shared.firecrawl]
 command = ".local/bin/firecrawl-mcp"
+clients = ["antigravity"]
 
 [mcp.shared.peekaboo]
 command = ".local/bin/peekaboo-mcp"
 os = "darwin"
+clients = ["antigravity"]
 
 [mcp.shared.iWiki]
 url = "https://prod.mcp.it.woa.com/app_iwiki_mcp/mcp3"
+codex_enabled_tools = [
+  "searchDocument",
+  "aiSearchDocument",
+  "getDocument",
+  "metadata",
+  "getSpacePageTree",
+  "getSpaceInfo",
+  "getMySpaces",
+  "searchWeDoc",
+  "getComments",
+  "createDocument",
+  "saveDocument",
+  "saveDocumentParts",
+]
 
 [mcp.shared.tapd_mcp_http]
 url = "https://mcpgw.knot.woa.com/tapd/"
 
 [mcp.shared.gongfeng]
 url = "https://mcpgw.knot.woa.com/gongfeng"
+codex_enabled_tools = [
+  "search_projects",
+  "search_projects_accessable",
+  "get_project_detail",
+  "get_group_detail",
+  "get_repository_tree",
+  "get_blob_content",
+  "get_file_base64_content",
+  "get_file_blame",
+  "search_project_code",
+  "get_branch_list",
+  "get_branch_settings",
+  "get_tag_list",
+  "get_commits_list",
+  "get_commit_info",
+  "get_commit_diff",
+  "get_commit_combined_status",
+  "compare",
+  "create_branch",
+  "search_merge_request",
+  "search_merge_request_by_user",
+  "get_merge_request_changes",
+  "create_merge_request",
+  "update_merge_request",
+  "search_merge_request_notes",
+  "get_merge_request_note",
+  "create_merge_request_note",
+  "reply_merge_request_note",
+  "update_merge_request_note",
+  "get_review_by_merge_request_iid",
+  "submit_mr_review_summary",
+  "search_project_issues",
+  "get_issue_detail",
+  "get_tapd_workitems",
+  "get_current_user",
+]
 
 [mcp.shared.ags-query]
 command = ".local/bin/ags-query"

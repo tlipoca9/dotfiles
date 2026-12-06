@@ -10,8 +10,18 @@ import sys
 
 SHARED_SERVERS = json.loads({{ .mcp.shared | toJson | quote }})
 CURRENT_OS = {{ .chezmoi.os | quote }}
+CURRENT_CLIENT = "antigravity"
 TOKEN = ({{ include "dot_config/encrypted_private_taihu.txt.age" | decrypt | quote }}).strip()
 REMOVED_SERVERS = ("zhiyan-log",)
+
+
+def is_active_server(shared: dict[str, object]) -> bool:
+    if shared.get("os") and shared["os"] != CURRENT_OS:
+        return False
+    clients = shared.get("clients")
+    if isinstance(clients, list) and CURRENT_CLIENT not in clients:
+        return False
+    return True
 
 
 def bearer_token(name: str) -> str:
@@ -69,7 +79,8 @@ def main() -> int:
         servers.pop(name, None)
 
     for name, shared in SHARED_SERVERS.items():
-        if shared.get("os") and shared["os"] != CURRENT_OS:
+        if not is_active_server(shared):
+            servers.pop(name, None)
             continue
         servers[name] = merge_server(servers.get(name), shared, name)
 

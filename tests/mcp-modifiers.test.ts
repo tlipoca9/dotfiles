@@ -208,9 +208,9 @@ test("Cursor MCP modifier registers ags-query, removes legacy zhiyan-log, and pr
 		expectLegacyTapdMigrated?: boolean;
 	}> = [
 		{
-			name: "darwin migration removes zhiyan-log, migrates legacy tapd, and preserves custom servers",
+			name: "darwin migration removes zhiyan-log, prunes antigravity-only servers, migrates legacy tapd, and preserves custom servers",
 			os: "darwin",
-			expectPeekaboo: true,
+			expectPeekaboo: false,
 			expectLegacyTapdMigrated: true,
 			input: {
 				extraSetting: true,
@@ -219,6 +219,8 @@ test("Cursor MCP modifier registers ags-query, removes legacy zhiyan-log, and pr
 						url: "https://mcpgw.knot.woa.com/zhiyan/log",
 						headers: { Authorization: "Bearer legacy" },
 					},
+					firecrawl: { command: "/mock/home/.local/bin/firecrawl-mcp" },
+					peekaboo: { command: "/mock/home/.local/bin/peekaboo-mcp" },
 					tapd: {
 						url: "https://mcpgw.knot.woa.com/tapd/",
 						customFlag: "keep",
@@ -235,7 +237,7 @@ test("Cursor MCP modifier registers ags-query, removes legacy zhiyan-log, and pr
 			},
 		},
 		{
-			name: "linux migration registers ags-query without darwin-only peekaboo",
+			name: "linux migration registers ags-query without antigravity-only servers",
 			os: "linux",
 			expectPeekaboo: false,
 			input: {
@@ -248,7 +250,7 @@ test("Cursor MCP modifier registers ags-query, removes legacy zhiyan-log, and pr
 		{
 			name: "empty config bootstraps managed servers cleanly",
 			os: "darwin",
-			expectPeekaboo: true,
+			expectPeekaboo: false,
 			input: {},
 		},
 	];
@@ -274,10 +276,11 @@ test("Cursor MCP modifier registers ags-query, removes legacy zhiyan-log, and pr
 			const servers = parsed.mcpServers;
 
 			assert.equal("zhiyan-log" in servers, false, "legacy zhiyan-log must be removed");
+			assert.equal("firecrawl" in servers, false, "antigravity-only firecrawl must be removed from Cursor");
+			assert.equal("peekaboo" in servers, false, "antigravity-only peekaboo must be removed from Cursor");
 			assert.equal(servers["ags-query"]?.command, `${MOCK_HOME}/.local/bin/ags-query`);
 			assert.equal("url" in (servers["ags-query"] ?? {}), false);
 			assert.equal("headers" in (servers["ags-query"] ?? {}), false);
-			assert.equal(servers.firecrawl?.command, `${MOCK_HOME}/.local/bin/firecrawl-mcp`);
 			assert.equal(servers.iWiki?.url, "https://prod.mcp.it.woa.com/app_iwiki_mcp/mcp3");
 			assert.equal(servers.tapd_mcp_http?.url, "https://mcpgw.knot.woa.com/tapd/");
 			assert.equal(servers.gongfeng?.url, "https://mcpgw.knot.woa.com/gongfeng");
@@ -313,9 +316,9 @@ test("Pi MCP modifier registers ags-query, removes legacy zhiyan-log, and preser
 		expectPeekaboo: boolean;
 	}> = [
 		{
-			name: "darwin migration removes zhiyan-log and retired browser servers while preserving custom config",
+			name: "darwin migration removes zhiyan-log, antigravity-only servers, and retired browser servers while preserving custom config",
 			os: "darwin",
-			expectPeekaboo: true,
+			expectPeekaboo: false,
 			input: {
 				settings: { toolPrefix: "server", idleTimeout: 10 },
 				imports: ["cursor"],
@@ -326,6 +329,8 @@ test("Pi MCP modifier registers ags-query, removes legacy zhiyan-log, and preser
 						httpTransport: "streamable-http",
 						requestTimeoutMs: 60_000,
 					},
+					firecrawl: { command: "/mock/home/.local/bin/firecrawl-mcp", lifecycle: "lazy" },
+					peekaboo: { command: "/mock/home/.local/bin/peekaboo-mcp", lifecycle: "lazy" },
 					"chrome-devtools": { command: "npx", args: ["chrome-devtools-mcp"] },
 					playwright: { command: "npx", args: ["@playwright/mcp"] },
 					"custom-pi-mcp": {
@@ -341,7 +346,7 @@ test("Pi MCP modifier registers ags-query, removes legacy zhiyan-log, and preser
 			},
 		},
 		{
-			name: "linux migration registers ags-query without darwin-only peekaboo",
+			name: "linux migration registers ags-query without antigravity-only servers",
 			os: "linux",
 			expectPeekaboo: false,
 			input: {
@@ -354,7 +359,7 @@ test("Pi MCP modifier registers ags-query, removes legacy zhiyan-log, and preser
 		{
 			name: "empty config bootstraps managed Pi servers cleanly",
 			os: "darwin",
-			expectPeekaboo: true,
+			expectPeekaboo: false,
 			input: {},
 		},
 	];
@@ -381,6 +386,8 @@ test("Pi MCP modifier registers ags-query, removes legacy zhiyan-log, and preser
 			const servers = parsed.mcpServers;
 
 			assert.equal("zhiyan-log" in servers, false, "legacy zhiyan-log must be removed");
+			assert.equal("firecrawl" in servers, false, "antigravity-only firecrawl must be removed from Pi");
+			assert.equal("peekaboo" in servers, false, "antigravity-only peekaboo must be removed from Pi");
 			assert.equal("chrome-devtools" in servers, false);
 			assert.equal("playwright" in servers, false);
 
@@ -389,7 +396,6 @@ test("Pi MCP modifier registers ags-query, removes legacy zhiyan-log, and preser
 				lifecycle: "lazy",
 				requestTimeoutMs: 600_000,
 			});
-			assert.equal(servers.firecrawl?.command, `${MOCK_HOME}/.local/bin/firecrawl-mcp`);
 			assert.equal(servers.tapd_mcp_http?.httpTransport, "streamable-http");
 			assert.equal(servers.tapd_mcp_http?.requestTimeoutMs, 20_000);
 			assert.equal(servers.gongfeng?.requestTimeoutMs, 60_000);
@@ -465,6 +471,12 @@ test("Codex TOML modifier registers ags-query, removes legacy zhiyan-log tables/
 				"[mcp_servers.zhiyan-log]",
 				'url = "https://mcpgw.knot.woa.com/zhiyan/log"',
 				'http_headers = { Authorization = "Bearer legacy-token" }',
+				"",
+				"[mcp_servers.firecrawl]",
+				'command = "/mock/home/.local/bin/firecrawl-mcp"',
+				"",
+				"[mcp_servers.peekaboo]",
+				'command = "/mock/home/.local/bin/peekaboo-mcp"',
 				"",
 				"[mcp_servers.custom-after]",
 				'url = "https://custom-after.internal/mcp"',
@@ -641,21 +653,35 @@ test("Codex TOML modifier registers ags-query, removes legacy zhiyan-log tables/
 			const servers = parsed.mcp_servers as Record<string, Record<string, unknown>>;
 
 			assert.equal("zhiyan-log" in servers, false, "legacy zhiyan-log must be removed");
+			assert.equal("firecrawl" in servers, false, "antigravity-only firecrawl must be removed from Codex");
+			assert.equal("peekaboo" in servers, false, "antigravity-only peekaboo must be removed from Codex");
 			assert.equal(servers["ags-query"]?.command, `${MOCK_HOME}/.local/bin/ags-query`);
 			assert.equal(servers["ags-query"]?.startup_timeout_sec, 120);
 			assert.equal(servers["ags-query"]?.tool_timeout_sec, 600);
 			assert.equal("url" in (servers["ags-query"] ?? {}), false);
 			assert.equal("http_headers" in (servers["ags-query"] ?? {}), false);
-			assert.equal(servers.firecrawl?.command, `${MOCK_HOME}/.local/bin/firecrawl-mcp`);
 			assert.equal(servers.iWiki?.url, "https://prod.mcp.it.woa.com/app_iwiki_mcp/mcp3");
+			assert.equal(Array.isArray(servers.iWiki?.enabled_tools), true);
+			assert.equal(
+				(servers.iWiki?.enabled_tools as string[]).includes("searchDocument"),
+				true,
+			);
+			assert.equal(
+				(servers.iWiki?.enabled_tools as string[]).includes("smartsheetAddField"),
+				false,
+			);
 			assert.equal(servers.tapd_mcp_http?.url, "https://mcpgw.knot.woa.com/tapd/");
 			assert.equal(servers.gongfeng?.url, "https://mcpgw.knot.woa.com/gongfeng");
-
-			if (tc.expectPeekaboo) {
-				assert.equal(servers.peekaboo?.command, `${MOCK_HOME}/.local/bin/peekaboo-mcp`);
-			} else {
-				assert.equal("peekaboo" in servers, false);
-			}
+			assert.equal(Array.isArray(servers.gongfeng?.enabled_tools), true);
+			assert.equal(
+				(servers.gongfeng?.enabled_tools as string[]).includes("get_blob_content"),
+				true,
+			);
+			assert.equal(
+				(servers.gongfeng?.enabled_tools as string[]).some((name) => name.includes("svn")),
+				false,
+				"SVN tools must be excluded from Codex gongfeng allowlist",
+			);
 			tc.assertExtra?.(parsed, firstOut);
 		});
 	}

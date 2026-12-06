@@ -131,8 +131,9 @@ chezmoi apply
 - system Zsh with exact, reviewed Antidote plugin commits
 - current Homebrew packages and current VS Code extension releases
 - Pi with exact, reviewed extension pins and preserved runtime state
-- Firecrawl, Peekaboo (macOS only), ags-query, iWiki, TAPD, and Gongfeng MCP
-  servers shared by Antigravity, Cursor, Codex, and Pi
+- ags-query, iWiki, TAPD, and Gongfeng MCP servers shared across Antigravity,
+  Cursor, Codex (with `enabled_tools` pruning for Gongfeng and iWiki), and Pi;
+  Firecrawl and Peekaboo (macOS only) scoped to Antigravity's lazy MCP loader
 - shared vendored skills deployed to `~/.agents/skills` (referenced by
   Antigravity via `~/.gemini/config/skills.json`)
 - one shared agent instruction file deployed to Antigravity
