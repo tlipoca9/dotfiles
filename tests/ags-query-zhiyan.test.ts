@@ -1465,4 +1465,121 @@ test("zhiyan_search compacts ES aggregations into Markdown tables, strips ES met
 			}
 		},
 	);
+
+	await t.test(
+		"renders nested bucket scalar metrics with readable _ns durations and formats _trace spans",
+		async () => {
+			const harness = await startFakeUpstreams();
+			let callCount = 0;
+			harness.zhiyan.onToolCall = (name) => {
+				if (name !== "SearchLog") return { json: {} };
+				callCount += 1;
+				if (callCount === 1) {
+					return {
+						json: {
+							hits: { total: { value: 10000, relation: "gte" }, hits: [] },
+							aggregations: {
+								per_2m: {
+									buckets: [
+										{
+											key_as_string: "2026-12-04T17:40:00.000Z",
+											doc_count: 793939,
+											sum_dur_ns: { value: 12719570577521 },
+											p99_ns: { values: { "99.0": 412699870.731 } },
+											by_svc: {
+												buckets: [
+													{
+														key: "service-a",
+														doc_count: 585271,
+														sum_dur_ns: { value: 4146000000000 },
+													},
+													{
+														key: "service-b",
+														doc_count: 195523,
+														sum_dur_ns: { value: 8491000000000 },
+													},
+												],
+											},
+										},
+									],
+								},
+							},
+						},
+					};
+				}
+				return {
+					json: {
+						hits: {
+							total: { value: 1, relation: "eq" },
+							hits: [
+								{
+									_source: {
+										"@timestamp": 1796535792439,
+										serviceName: "service-a",
+										spanName: "HandleUnifiedAPI",
+										traceID: "0123456789abcdef0123456789abcdef",
+										duration: 19338433,
+										errorCode: "0",
+										message: "-",
+										attributes: [
+											{ key: "action", type: "string", value: "DescribeResourceList" },
+											{ key: "service.version", type: "string", value: "v1.0.0" },
+											{ key: "app_id", type: "int64", value: "1000000001" },
+											{ key: "tps.tenant.id", type: "string", value: "ignored-noise" },
+										],
+									},
+								},
+							],
+						},
+					},
+				};
+			};
+			const client = spawnMcpClient({ env: harness.env });
+			try {
+				await client.initialize();
+				const aggRes = extractMcpText(
+					await client.callTool("zhiyan_search", {
+						region: "sh",
+						index_type: "trace",
+						start_time: "2026-12-05T01:40:00+08:00",
+						end_time: "2026-12-05T01:46:00+08:00",
+						json_content: JSON.stringify({
+							aggs: {
+								per_2m: {
+									date_histogram: { field: "@timestamp", fixed_interval: "2m" },
+								},
+							},
+						}),
+					}),
+				);
+				assert.equal(aggRes.isError, false, aggRes.text);
+				assert.match(aggRes.text, /12719\.6s/);
+				assert.match(aggRes.text, /p99=412\.7ms/);
+				assert.match(
+					aggRes.text,
+					/service-a\(585271, sum_dur_ns=4146s\), service-b\(195523, sum_dur_ns=8491s\)/,
+				);
+
+				const spanRes = extractMcpText(
+					await client.callTool("zhiyan_search", {
+						region: "sh",
+						index_type: "trace",
+						last: "15m",
+						size: 1,
+						query: "serviceName:service-a",
+					}),
+				);
+				assert.equal(spanRes.isError, false, spanRes.text);
+				assert.match(spanRes.text, /service-a@v1\.0\.0/);
+				assert.match(spanRes.text, /19\.3ms/);
+				assert.match(spanRes.text, /trace=0123456789abcdef0123456789abcdef/);
+				assert.match(spanRes.text, /HandleUnifiedAPI/);
+				assert.match(spanRes.text, /action=DescribeResourceList/);
+				assert.doesNotMatch(spanRes.text, /ignored-noise/);
+			} finally {
+				await client.close();
+				await harness.close();
+			}
+		},
+	);
 });

@@ -661,10 +661,32 @@ const BUCKET_META_KEYS = new Set([
 	"score",
 ]);
 
+const NS_METRIC_KEY_RE = /(?:^|_)ns$/i;
+
 function formatMetricNumber(val) {
 	if (typeof val !== "number" || !Number.isFinite(val)) return String(val ?? "-");
 	if (Number.isInteger(val)) return String(val);
 	return String(Math.round(val * 1000) / 1000);
+}
+
+function formatNsDuration(ns) {
+	if (typeof ns !== "number" || !Number.isFinite(ns)) return String(ns ?? "-");
+	const abs = Math.abs(ns);
+	if (abs >= 1e9) return `${Math.round((ns / 1e9) * 10) / 10}s`;
+	if (abs >= 1e6) return `${Math.round((ns / 1e6) * 10) / 10}ms`;
+	if (abs >= 1e3) return `${Math.round((ns / 1e3) * 10) / 10}us`;
+	return `${Math.round(ns)}ns`;
+}
+
+function formatScalarValue(val, metricName = "") {
+	if (
+		NS_METRIC_KEY_RE.test(metricName) &&
+		typeof val === "number" &&
+		Number.isFinite(val)
+	) {
+		return formatNsDuration(val);
+	}
+	return formatMetricNumber(val);
 }
 
 const ISO_TS_KEY_RE =
@@ -686,45 +708,92 @@ export function formatIsoKeyAsCst(rawKey) {
 	return ss === "00" ? `${mo}-${dd} ${hh}:${mi}` : `${mo}-${dd} ${hh}:${mi}:${ss}`;
 }
 
-function summarizeSubAgg(sub) {
+function formatEpochMsAsCst(val) {
+	const n = typeof val === "number" ? val : Number(val);
+	if (!Number.isFinite(n) || n < 1e12 || n > 1e14) return null;
+	const shifted = new Date(n + DEFAULT_TZ_OFFSET_MINUTES * 60_000);
+	const mo = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+	const dd = String(shifted.getUTCDate()).padStart(2, "0");
+	const hh = String(shifted.getUTCHours()).padStart(2, "0");
+	const mi = String(shifted.getUTCMinutes()).padStart(2, "0");
+	const ss = String(shifted.getUTCSeconds()).padStart(2, "0");
+	const ms = String(shifted.getUTCMilliseconds()).padStart(3, "0");
+	return `${mo}-${dd} ${hh}:${mi}:${ss}.${ms}`;
+}
+
+function extractNestedBucketMetrics(bucket) {
+	if (!bucket || typeof bucket !== "object") return [];
+	const parts = [];
+	for (const [k, v] of Object.entries(bucket)) {
+		if (BUCKET_META_KEYS.has(k) || !v || typeof v !== "object") continue;
+		if (v.value !== undefined) {
+			parts.push(`${k}=${formatScalarValue(v.value, k)}`);
+		} else if (
+			v.values &&
+			typeof v.values === "object" &&
+			!Array.isArray(v.values)
+		) {
+			const p = Object.entries(v.values)
+				.slice(0, 2)
+				.map(
+					([pk, pv]) => `p${pk.replace(/\.0+$/, "")}=${formatScalarValue(pv, k)}`,
+				)
+				.join(" ");
+			if (p) parts.push(`${k}:${p}`);
+		} else if (typeof v.min === "number" && typeof v.max === "number") {
+			parts.push(`${k}=${formatScalarValue(v.avg ?? v.max, k)}`);
+		}
+		if (parts.length >= 2) break;
+	}
+	return parts;
+}
+
+function summarizeSubAgg(sub, metricName = "") {
 	if (!sub || typeof sub !== "object") return "-";
 	if (sub.value_as_string !== undefined) {
 		const cst = formatIsoKeyAsCst(sub.value_as_string);
 		return escapeMdCell(cst ?? sub.value_as_string, MAX_CELL_CHARS);
 	}
-	if (sub.value !== undefined) return formatMetricNumber(sub.value);
+	if (sub.value !== undefined) return formatScalarValue(sub.value, metricName);
 	if (sub.values && typeof sub.values === "object" && !Array.isArray(sub.values)) {
 		const parts = Object.entries(sub.values).map(
-			([k, v]) => `p${k.replace(/\.0+$/, "")}=${formatMetricNumber(v)}`,
+			([k, v]) => `p${k.replace(/\.0+$/, "")}=${formatScalarValue(v, metricName)}`,
 		);
 		return escapeMdCell(parts.join(" "), MAX_CELL_CHARS);
 	}
 	if (typeof sub.min === "number" && typeof sub.max === "number") {
 		const avgPart =
-			typeof sub.avg === "number" ? ` avg=${formatMetricNumber(sub.avg)}` : "";
+			typeof sub.avg === "number"
+				? ` avg=${formatScalarValue(sub.avg, metricName)}`
+				: "";
 		return escapeMdCell(
-			`min=${formatMetricNumber(sub.min)}${avgPart} max=${formatMetricNumber(sub.max)}`,
+			`min=${formatScalarValue(sub.min, metricName)}${avgPart} max=${formatScalarValue(sub.max, metricName)}`,
 			MAX_CELL_CHARS,
 		);
 	}
 	if (Array.isArray(sub.buckets)) {
-		const top = sub.buckets
-			.slice(0, 4)
-			.map((b) => {
-				const rawK = b.key_as_string ?? b.key;
-				const label = formatIsoKeyAsCst(rawK) ?? rawK;
-				return `${label}(${b.doc_count ?? 0})`;
-			});
+		const top = sub.buckets.slice(0, 4).map((b) => {
+			const rawK = b.key_as_string ?? b.key;
+			const label = formatIsoKeyAsCst(rawK) ?? rawK;
+			const extras = extractNestedBucketMetrics(b);
+			return extras.length > 0
+				? `${label}(${b.doc_count ?? 0}, ${extras.join(", ")})`
+				: `${label}(${b.doc_count ?? 0})`;
+		});
 		const suffix = sub.buckets.length > 4 ? ` +${sub.buckets.length - 4}` : "";
-		return escapeMdCell(`${top.join(", ")}${suffix}`, 96);
+		return escapeMdCell(`${top.join(", ")}${suffix}`, 180);
 	}
 	if (sub.buckets && typeof sub.buckets === "object") {
 		const entries = Object.entries(sub.buckets);
-		const top = entries
-			.slice(0, 4)
-			.map(([k, v]) => `${formatIsoKeyAsCst(k) ?? k}(${v?.doc_count ?? 0})`);
+		const top = entries.slice(0, 4).map(([k, v]) => {
+			const label = formatIsoKeyAsCst(k) ?? k;
+			const extras = extractNestedBucketMetrics(v);
+			return extras.length > 0
+				? `${label}(${v?.doc_count ?? 0}, ${extras.join(", ")})`
+				: `${label}(${v?.doc_count ?? 0})`;
+		});
 		const suffix = entries.length > 4 ? ` +${entries.length - 4}` : "";
-		return escapeMdCell(`${top.join(", ")}${suffix}`, 96);
+		return escapeMdCell(`${top.join(", ")}${suffix}`, 180);
 	}
 	if (typeof sub.doc_count === "number") return String(sub.doc_count);
 	return "-";
@@ -848,7 +917,7 @@ function renderBucketTable(aggName, aggObj) {
 		const cells = [
 			escapeMdCell(row.key, MAX_CELL_CHARS),
 			formatMetricNumber(row.count),
-			...subCols.map((col) => summarizeSubAgg(row.raw[col])),
+			...subCols.map((col) => summarizeSubAgg(row.raw[col], col)),
 		];
 		lines.push(`| ${cells.join(" | ")} |`);
 	}
@@ -878,7 +947,7 @@ export function renderAggregationsMarkdown(aggregations) {
 			(aggObj.values && typeof aggObj.values === "object") ||
 			(typeof aggObj.min === "number" && typeof aggObj.max === "number")
 		) {
-			scalarMetrics.push([aggName, summarizeSubAgg(aggObj)]);
+			scalarMetrics.push([aggName, summarizeSubAgg(aggObj, aggName)]);
 			return;
 		}
 		if (typeof aggObj.doc_count === "number") {
@@ -949,25 +1018,115 @@ export function stripEsHitMetadata(hit) {
 	return clean;
 }
 
+const TRACE_PRIORITY_ATTRS = [
+	"action",
+	"rpc.method",
+	"http.route",
+	"http.status_code",
+	"db.system",
+	"net.peer.name",
+	"net.peer.ip",
+	"server.address",
+	"peer.address",
+	"db.instance",
+	"db.sql.table",
+	"db.statement",
+	"app_id",
+	"tool_id",
+	"client_ip",
+	"error",
+	"error.message",
+];
+
+const TRACE_NOISY_ATTR_RE =
+	/^(?:tps\.|topic\.|service\.|tenant\.|telemetry\.|otel\.|host\.|process\.|k8s\.|container\.|uin$|sub_account_uin$)/;
+
+function parseTraceAttributes(rawAttrs) {
+	const map = new Map();
+	if (Array.isArray(rawAttrs)) {
+		for (const item of rawAttrs) {
+			if (!item || typeof item !== "object" || typeof item.key !== "string") continue;
+			if (item.value === undefined || item.value === null || item.value === "") continue;
+			map.set(item.key, String(item.value));
+		}
+	} else if (rawAttrs && typeof rawAttrs === "object") {
+		for (const [k, v] of Object.entries(rawAttrs)) {
+			if (v === undefined || v === null || v === "") continue;
+			map.set(k, String(v));
+		}
+	}
+	return map;
+}
+
+function summarizeTraceAttributes(attrMap) {
+	if (attrMap.size === 0) return "";
+	const picked = [];
+	const used = new Set();
+	const pushAttr = (k, v) => {
+		const cleanVal = v.replace(/\r?\n/g, " ").replace(/\s+/g, " ").trim();
+		const maxLen = k === "db.statement" ? 100 : 48;
+		const trimmed =
+			cleanVal.length > maxLen ? `${cleanVal.slice(0, maxLen - 3)}...` : cleanVal;
+		picked.push(`${k}=${trimmed}`);
+		used.add(k);
+	};
+	for (const key of TRACE_PRIORITY_ATTRS) {
+		if (attrMap.has(key)) {
+			pushAttr(key, attrMap.get(key));
+			if (picked.length >= 5) break;
+		}
+	}
+	if (picked.length < 3) {
+		for (const [k, v] of attrMap.entries()) {
+			if (used.has(k) || TRACE_NOISY_ATTR_RE.test(k)) continue;
+			pushAttr(k, v);
+			if (picked.length >= 4) break;
+		}
+	}
+	return picked.join(" ");
+}
+
 function formatHitSampleLine(clean) {
-	const ts =
+	const isTraceSpan = Boolean(clean.spanName || clean.traceID);
+	const traceAttrs = isTraceSpan ? parseTraceAttributes(clean.attributes) : new Map();
+
+	const rawTs =
 		clean["@timestamp"] ?? clean.timestamp ?? clean.time ?? clean.ts ?? "";
+	const ts = isTraceSpan
+		? (formatEpochMsAsCst(rawTs) ?? formatIsoKeyAsCst(String(rawTs)) ?? rawTs)
+		: rawTs;
 	const level =
 		clean.level ?? clean.severity_text ?? clean.severity ?? clean.log_level ?? "";
-	const svc = clean.service_name ?? clean["service.name"] ?? clean.app ?? "";
-	const ver = clean.service_version ?? clean["service.version"] ?? "";
-	const reqId = clean.request_id ?? clean.requestId ?? "";
-	const instId = clean.instance_id ?? clean.instanceId ?? clean.sandbox_id ?? "";
-	const traceId = clean.trace_id ?? clean.traceId ?? "";
+	const svc =
+		clean.service_name ??
+		clean.serviceName ??
+		clean["service.name"] ??
+		traceAttrs.get("service.name") ??
+		clean.app ??
+		"";
+	const ver =
+		clean.service_version ??
+		clean["service.version"] ??
+		traceAttrs.get("service.version") ??
+		"";
+	const reqId =
+		clean.request_id ?? clean.requestId ?? traceAttrs.get("request_id") ?? "";
+	const instId =
+		clean.instance_id ??
+		clean.instanceId ??
+		clean.sandbox_id ??
+		traceAttrs.get("instance_id") ??
+		"";
+	const traceId = clean.trace_id ?? clean.traceId ?? clean.traceID ?? "";
 	const status =
 		clean.status_code ??
 		clean.http_status ??
 		clean.status ??
 		clean.err_code ??
 		clean.error_code ??
-		"";
+		(clean.errorCode && String(clean.errorCode) !== "0" ? clean.errorCode : "");
 	const errVal = clean.error ?? clean.err ?? "";
-	const msg =
+	const rawMsg =
 		clean["@message"] ??
 		clean.message ??
 		clean.msg ??
@@ -975,11 +1134,15 @@ function formatHitSampleLine(clean) {
 		clean.body ??
 		clean.content ??
 		"";
+	const msg = isTraceSpan && clean.spanName && rawMsg === "-" ? "" : rawMsg;
 
 	const tags = [];
 	if (ts) tags.push(String(ts));
 	if (level) tags.push(String(level));
 	if (svc) tags.push(ver ? `${svc}@${ver}` : String(svc));
+	if (isTraceSpan && typeof clean.duration === "number") {
+		tags.push(formatNsDuration(clean.duration));
+	}
 	if (status !== "") tags.push(`status=${status}`);
 	if (reqId) tags.push(`req=${reqId}`);
 	if (instId) tags.push(`inst=${instId}`);
@@ -987,6 +1150,11 @@ function formatHitSampleLine(clean) {
 
 	const prefix = tags.length > 0 ? `[${tags.join(" | ")}] ` : "";
 	const bodyParts = [];
+	if (isTraceSpan && clean.spanName) {
+		bodyParts.push(String(clean.spanName));
+		const attrSummary = summarizeTraceAttributes(traceAttrs);
+		if (attrSummary) bodyParts.push(attrSummary);
+	}
 	if (msg) {
 		const single = String(msg).replace(/\r?\n/g, " ").replace(/\s+/g, " ").trim();
 		bodyParts.push(
