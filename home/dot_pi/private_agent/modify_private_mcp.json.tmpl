@@ -14,6 +14,7 @@ CURRENT_OS = {{ .chezmoi.os | quote }}
 REMOVED_SERVERS = (
     "chrome-devtools",
     "playwright",
+    "zhiyan-log",
 )
 
 MANAGED_SERVERS: dict[str, dict[str, Any]] = {}
@@ -33,11 +34,10 @@ for name, shared in SHARED_SERVERS.items():
             "auth": "bearer",
             "bearerToken": "!/bin/cat " + shlex.quote({{ .chezmoi.homeDir | quote }} + "/.config/taihu.txt"),
         }
-        if name in ("tapd_mcp_http", "zhiyan-log"):
-            server["httpTransport"] = "streamable-http"
         if name == "tapd_mcp_http":
+            server["httpTransport"] = "streamable-http"
             server["requestTimeoutMs"] = 20_000
-        elif name in ("gongfeng", "zhiyan-log"):
+        elif name == "gongfeng":
             server["requestTimeoutMs"] = 60_000
         MANAGED_SERVERS[name] = server
 
@@ -74,7 +74,8 @@ def merge_server(existing: object, managed: dict[str, Any]) -> dict[str, Any]:
             server.pop("headers", None)
 
     # Use the age-managed token file for every shared remote server.
-    server.pop("bearerToken", None)
+    if "bearerToken" not in managed:
+        server.pop("bearerToken", None)
     server.pop("bearerTokenEnv", None)
     server.pop("bearerTokenStore", None)
     server.pop("transportType", None)

@@ -1,0 +1,315 @@
+import { AgsQueryError, redactValue } from "./shared.mjs";
+
+const PROTOCOL_VERSION = "2025-03-26";
+const SERVER_INFO = Object.freeze({
+	name: "ags-query",
+	version: "0.1.0",
+});
+
+const COMPACT_TOOLS = Object.freeze([
+	{
+		name: "snapshot",
+		description:
+			"Concurrent AGS + Zhiyan incident snapshot (<=4KB summary + spill file).",
+		inputSchema: {
+			type: "object",
+			required: ["mode"],
+			properties: {
+				mode: {
+					type: "string",
+					enum: ["create-drop", "latency-cpu", "gateway-502", "trace-id"],
+				},
+				region: { type: "string" },
+				last: { type: "string" },
+				around: { type: "string" },
+				window_min: { type: "number" },
+				start_time: { type: "string" },
+				end_time: { type: "string" },
+				app_id: { type: "string" },
+				tool_id: { type: "string" },
+				instance_id: { type: "string" },
+				request_id: { type: "string" },
+				trace_id: { type: "string" },
+				service_name: { type: "string" },
+				no_cache: { type: "boolean" },
+			},
+		},
+	},
+	{
+		name: "zhiyan_search",
+		description:
+			"Zhiyan ES search/aggs with 12-region map, 0-hit probe, and <=4KB compaction.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				region: { type: "string" },
+				index_type: { type: "string", enum: ["log", "trace"] },
+				index_name_list: { type: "array", items: { type: "string" } },
+				query: { type: "string" },
+				json_content: { type: "string" },
+				service_name: { type: "string" },
+				source: { type: "string" },
+				last: { type: "string" },
+				around: { type: "string" },
+				window_min: { type: "number" },
+				start_time: { type: "string" },
+				end_time: { type: "string" },
+				size: { type: "number" },
+				raw_json: { type: "boolean" },
+				no_cache: { type: "boolean" },
+			},
+		},
+	},
+	{
+		name: "list_tools",
+		description: "List allowlisted read-only tools from ags and/or zhiyan.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				source: { type: "string", enum: ["ags", "zhiyan", "all"] },
+				filter: { type: "string" },
+				include_schema: { type: "boolean" },
+				no_cache: { type: "boolean" },
+			},
+		},
+	},
+	{
+		name: "call_tool",
+		description:
+			"Call allowlisted read-only upstream tool (SQL EXPLAIN-guarded; >8KB spilled).",
+		inputSchema: {
+			type: "object",
+			required: ["source", "tool"],
+			properties: {
+				source: { type: "string", enum: ["ags", "zhiyan"] },
+				tool: { type: "string" },
+				arguments: { type: "object" },
+				timeout_ms: { type: "number" },
+				no_cache: { type: "boolean" },
+			},
+		},
+	},
+	{
+		name: "read_resource",
+		description: "Read ags skill:// docs, 'instructions', or 'list'.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				uri: { type: "string" },
+				no_cache: { type: "boolean" },
+			},
+		},
+	},
+]);
+
+function formatErrorPayload(err, secrets) {
+	if (err instanceof AgsQueryError) {
+		return redactValue(err.toPayload(), secrets);
+	}
+	return redactValue(
+		{
+			ok: false,
+			error: {
+				code: "INTERNAL_ERROR",
+				message: err instanceof Error ? err.message : String(err),
+			},
+		},
+		secrets,
+	);
+}
+
+export async function runMcpStdioServer({
+	dispatchTool,
+	redact = (s) => String(s ?? ""),
+	getSecrets = () => [],
+	stdin = process.stdin,
+	stdout = process.stdout,
+}) {
+	const writeFrame = (frame) => {
+		stdout.write(`${JSON.stringify(frame)}\n`);
+	};
+
+	const handleMessage = async (msg) => {
+		if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") {
+			writeFrame({
+				jsonrpc: "2.0",
+				id: msg?.id ?? null,
+				error: { code: -32600, message: "Invalid JSON-RPC 2.0 request" },
+			});
+			return;
+		}
+
+		const hasId = Object.prototype.hasOwnProperty.call(msg, "id");
+		const method = msg.method;
+
+		// Notifications do not receive responses.
+		if (!hasId) {
+			return;
+		}
+
+		if (method === "initialize") {
+			const requestedVersion =
+				typeof msg.params?.protocolVersion === "string"
+					? msg.params.protocolVersion
+					: PROTOCOL_VERSION;
+			writeFrame({
+				jsonrpc: "2.0",
+				id: msg.id,
+				result: {
+					protocolVersion: requestedVersion,
+					capabilities: { tools: {} },
+					serverInfo: SERVER_INFO,
+				},
+			});
+			return;
+		}
+
+		if (method === "ping") {
+			writeFrame({ jsonrpc: "2.0", id: msg.id, result: {} });
+			return;
+		}
+
+		if (method === "tools/list") {
+			writeFrame({
+				jsonrpc: "2.0",
+				id: msg.id,
+				result: { tools: COMPACT_TOOLS },
+			});
+			return;
+		}
+
+		if (method === "tools/call") {
+			const toolName = msg.params?.name;
+			const toolArgs =
+				msg.params?.arguments && typeof msg.params.arguments === "object"
+					? msg.params.arguments
+					: {};
+			if (typeof toolName !== "string" || !toolName) {
+				writeFrame({
+					jsonrpc: "2.0",
+					id: msg.id,
+					error: { code: -32602, message: "Missing tool name" },
+				});
+				return;
+			}
+			const known = COMPACT_TOOLS.some((t) => t.name === toolName);
+			if (!known) {
+				writeFrame({
+					jsonrpc: "2.0",
+					id: msg.id,
+					error: { code: -32602, message: `Unknown tool: ${toolName}` },
+				});
+				return;
+			}
+
+			try {
+				const outcome = await dispatchTool(toolName, toolArgs, { mode: "mcp" });
+				const secrets = getSecrets();
+				const text =
+					typeof outcome === "string"
+						? redact(outcome)
+						: typeof outcome?.rawText === "string"
+							? redact(outcome.rawText)
+							: JSON.stringify(redactValue(outcome, secrets));
+				const isError = Boolean(
+					typeof outcome === "object" && outcome !== null && outcome.isError,
+				);
+				writeFrame({
+					jsonrpc: "2.0",
+					id: msg.id,
+					result: {
+						content: [{ type: "text", text }],
+						...(isError ? { isError: true } : {}),
+					},
+				});
+			} catch (err) {
+				const payload = formatErrorPayload(err, getSecrets());
+				writeFrame({
+					jsonrpc: "2.0",
+					id: msg.id,
+					result: {
+						content: [{ type: "text", text: JSON.stringify(payload) }],
+						isError: true,
+					},
+				});
+			}
+			return;
+		}
+
+		writeFrame({
+			jsonrpc: "2.0",
+			id: msg.id,
+			error: { code: -32601, message: `Method not found: ${String(method)}` },
+		});
+	};
+
+	return new Promise((resolve) => {
+		let buffer = "";
+		let inFlight = 0;
+		let ended = false;
+
+		const maybeResolve = () => {
+			if (ended && inFlight === 0) {
+				resolve(0);
+			}
+		};
+
+		const processLine = (rawLine) => {
+			const line = rawLine.replace(/\r$/, "").trim();
+			if (!line) return;
+			let parsed;
+			try {
+				parsed = JSON.parse(line);
+			} catch {
+				writeFrame({
+					jsonrpc: "2.0",
+					id: null,
+					error: { code: -32700, message: "Parse error" },
+				});
+				return;
+			}
+			inFlight += 1;
+			void handleMessage(parsed)
+				.catch((err) => {
+					const payload = formatErrorPayload(err, getSecrets());
+					writeFrame({
+						jsonrpc: "2.0",
+						id: parsed?.id ?? null,
+						error: {
+							code: -32603,
+							message: payload.error.message,
+						},
+					});
+				})
+				.finally(() => {
+					inFlight -= 1;
+					maybeResolve();
+				});
+		};
+
+		stdin.setEncoding("utf8");
+		stdin.on("data", (chunk) => {
+			buffer += chunk;
+			while (true) {
+				const idx = buffer.indexOf("\n");
+				if (idx === -1) break;
+				const line = buffer.slice(0, idx);
+				buffer = buffer.slice(idx + 1);
+				processLine(line);
+			}
+		});
+		stdin.on("end", () => {
+			if (buffer.trim()) {
+				processLine(buffer);
+				buffer = "";
+			}
+			ended = true;
+			maybeResolve();
+		});
+		stdin.on("error", () => {
+			ended = true;
+			maybeResolve();
+		});
+		stdin.resume();
+	});
+}

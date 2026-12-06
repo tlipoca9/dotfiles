@@ -10,6 +10,9 @@
 !.codex/config.toml
 !.codex/hooks.json
 !.config
+!.config/ags-data-query
+!.config/ags-data-query/token
+!.config/ags-data-query/url
 !.config/firecrawl
 !.config/firecrawl/api-key
 !.config/taihu.txt
@@ -25,7 +28,11 @@
 !.gemini/config/skills.json
 !.local
 !.local/bin
+!.local/bin/ags-query
 !.local/bin/firecrawl-mcp
+!.local/lib
+!.local/lib/ags-query
+!.local/lib/ags-query/**
 !.ssh
 !.ssh/id_ed25519
 !.ssh/id_ed25519.pub

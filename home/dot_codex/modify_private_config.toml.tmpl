@@ -22,8 +22,93 @@ ACTIVE_SHARED_SERVERS = {
     if not shared.get("os") or shared["os"] == CURRENT_OS
 }
 TOKEN = ({{ include "dot_config/encrypted_private_taihu.txt.age" | decrypt | quote }}).strip()
-TABLE = re.compile(r"(?m)^[ \t]*\[([^\]\r\n]+)\][ \t]*(?:#.*)?$")
+REMOVED_SERVERS = ("zhiyan-log",)
+ANY_TABLE = re.compile(r"(?m)^[ \t]*(?:\[\[([^\]\r\n]+)\]\]|\[([^\]\r\n]+)\])[ \t]*(?:#.*)?$")
+TOML_KEY_SEGMENT = re.compile(r'[ \t]*(?:"((?:[^"\\]|\\.)*)"|\'([^\']*)\'|([A-Za-z0-9_-]+))[ \t]*')
 FIELD = re.compile(r"^[ \t]*([A-Za-z_]+)[ \t]*=")
+
+
+def table_header_text(match: re.Match[str]) -> str:
+    return match.group(1) if match.group(1) is not None else match.group(2)
+
+
+def parse_toml_key(raw: str) -> list[str] | None:
+    parts: list[str] = []
+    pos = 0
+    length = len(raw)
+    while pos < length:
+        match = TOML_KEY_SEGMENT.match(raw, pos)
+        if match is None:
+            return None
+        if match.group(1) is not None:
+            try:
+                parts.append(json.loads('"' + match.group(1) + '"'))
+            except json.JSONDecodeError:
+                return None
+        elif match.group(2) is not None:
+            parts.append(match.group(2))
+        else:
+            parts.append(match.group(3))
+        pos = match.end()
+        if pos == length:
+            return parts
+        if raw[pos] != ".":
+            return None
+        pos += 1
+    return None
+
+
+def append_table(config: str, header: str, rendered: str) -> str:
+    if not config.strip():
+        return f"[{header}]\n" + rendered
+    return config.rstrip("\n") + f"\n\n[{header}]\n" + rendered
+
+
+def remove_server(config: str, name: str) -> str:
+    """Remove [mcp_servers.<name>] tables, nested subtables, and direct entries under [mcp_servers]."""
+    while True:
+        tables = list(ANY_TABLE.finditer(config))
+        target_index = next(
+            (
+                index
+                for index, table in enumerate(tables)
+                if (parts := parse_toml_key(table_header_text(table))) is not None
+                and len(parts) >= 2
+                and parts[0] == "mcp_servers"
+                and parts[1] == name
+            ),
+            None,
+        )
+        if target_index is None:
+            break
+        start = tables[target_index].start()
+        end = tables[target_index + 1].start() if target_index + 1 < len(tables) else len(config)
+        prefix = config[:start]
+        suffix = config[end:]
+        if not prefix.strip():
+            config = suffix.lstrip("\n")
+        elif not suffix:
+            config = prefix.rstrip("\n") + "\n"
+        else:
+            config = prefix + suffix
+
+    tables = list(ANY_TABLE.finditer(config))
+    for index, table in enumerate(tables):
+        if table.group(2) is None or parse_toml_key(table.group(2)) != ["mcp_servers"]:
+            continue
+        end = tables[index + 1].start() if index + 1 < len(tables) else len(config)
+        body = config[table.end():end]
+        kept_lines = []
+        for line in body.splitlines(keepends=True):
+            if "=" in line and not line.lstrip().startswith("#"):
+                lhs_parts = parse_toml_key(line.split("=", 1)[0])
+                if lhs_parts and lhs_parts[0] == name:
+                    continue
+            kept_lines.append(line)
+        config = config[:table.end()] + "".join(kept_lines) + config[end:]
+        break
+
+    return config
 
 
 def bearer_token(name: str) -> str:
@@ -54,13 +139,21 @@ def render_field(key: str, value: object) -> str:
 
 
 def update_table(config: str, name: str, fields: dict[str, object]) -> str:
-    tables = list(TABLE.finditer(config))
+    tables = list(ANY_TABLE.finditer(config))
     header = f"mcp_servers.{name}"
-    match = next((table for table in tables if table.group(1) == header), None)
+    match = next(
+        (
+            table
+            for table in tables
+            if table.group(2) is not None
+            and parse_toml_key(table.group(2)) == ["mcp_servers", name]
+        ),
+        None,
+    )
     rendered = "".join(render_field(key, value) for key, value in fields.items())
 
     if match is None:
-        return config.rstrip("\n") + f"\n\n[{header}]\n" + rendered
+        return append_table(config, header, rendered)
 
     end = next((table.start() for table in tables if table.start() > match.start()), len(config))
     body = config[match.end():end].removeprefix("\n")
@@ -77,10 +170,10 @@ def update_table(config: str, name: str, fields: dict[str, object]) -> str:
 
 def enable_multi_agent_v2(config: str) -> str:
     """Migrate Codex's deprecated V1 flag to the current V2 feature."""
-    tables = list(TABLE.finditer(config))
-    match = next((table for table in tables if table.group(1) == "features"), None)
+    tables = list(ANY_TABLE.finditer(config))
+    match = next((table for table in tables if table.group(2) == "features"), None)
     if match is None:
-        return config.rstrip("\n") + "\n\n[features]\nmulti_agent_v2 = true\n"
+        return append_table(config, "features", "multi_agent_v2 = true\n")
 
     end = next((table.start() for table in tables if table.start() > match.start()), len(config))
     body = config[match.end():end].removeprefix("\n")
@@ -98,13 +191,13 @@ DISABLED_DARWIN_PLUGINS = (
 
 
 def set_table_enabled(config: str, header: str, enabled: bool, *, create: bool) -> str:
-    tables = list(TABLE.finditer(config))
-    match = next((table for table in tables if table.group(1) == header), None)
+    tables = list(ANY_TABLE.finditer(config))
+    match = next((table for table in tables if table.group(2) == header), None)
     rendered = f"enabled = {'true' if enabled else 'false'}\n"
     if match is None:
         if not create:
             return config
-        return config.rstrip("\n") + f"\n\n[{header}]\n" + rendered
+        return append_table(config, header, rendered)
 
     end = next((table.start() for table in tables if table.start() > match.start()), len(config))
     body = config[match.end():end].removeprefix("\n")
@@ -131,6 +224,9 @@ def main() -> int:
             print(f"Codex config is not valid TOML: {error}", file=sys.stderr)
             return 1
 
+    for name in REMOVED_SERVERS:
+        config = remove_server(config, name)
+
     config = enable_multi_agent_v2(config)
     config = disable_builtin_automation(config)
 
@@ -143,6 +239,10 @@ def main() -> int:
         except tomllib.TOMLDecodeError as error:
             print(f"Generated Codex config is not valid TOML: {error}", file=sys.stderr)
             return 1
+        for name in REMOVED_SERVERS:
+            if name in parsed.get("mcp_servers", {}):
+                print(f"Codex MCP server {name} was not removed", file=sys.stderr)
+                return 1
         for name, shared in ACTIVE_SHARED_SERVERS.items():
             fields = managed_fields(name, shared)
             if any(parsed["mcp_servers"][name].get(key) != value for key, value in fields.items()):

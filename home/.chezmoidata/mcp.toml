@@ -14,5 +14,5 @@ url = "https://mcpgw.knot.woa.com/tapd/"
 [mcp.shared.gongfeng]
 url = "https://mcpgw.knot.woa.com/gongfeng"
 
-[mcp.shared.zhiyan-log]
-url = "https://mcpgw.knot.woa.com/zhiyan/log"
+[mcp.shared.ags-query]
+command = ".local/bin/ags-query"

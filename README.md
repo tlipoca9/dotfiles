@@ -54,8 +54,8 @@ for this checkout and pass that option to each command.
 
 Restore the age identity at `$HOME/.config/chezmoi/age.txt` with mode `0600`.
 Chezmoi uses it for the SSH private key, private skills, and MCP credentials.
-Install Python 3 for the Codex config modifier and Node.js with `npx` for
-the Firecrawl launcher.
+Install Python 3 for the MCP config modifiers and Node.js (with `npx`) for
+`ags-query` and the Firecrawl launcher.
 
 From the root of your existing checkout, initialize and preview the targets.
 chezmoi records this checkout's path in its configuration.
@@ -72,9 +72,10 @@ instructions for the default Codex home), `~/.gemini/config/rules/AGENTS.md`
 `~/.agents/skills` (referenced by Antigravity via
 `~/.gemini/config/skills.json`), and the Ed25519 key pair under `~/.ssh`. It
 also merges the shared MCP servers into Codex and Antigravity
-(`~/.gemini/config/mcp_config.json`) settings and deploys their credentials and
-Firecrawl launcher. The merge preserves unrelated settings and MCP servers. Use
-`codex mcp list` or `agy mcp list` to check the registered servers.
+(`~/.gemini/config/mcp_config.json`) settings and deploys their credentials, the
+Firecrawl launcher, and the local `ags-query` gateway. The merge preserves
+unrelated settings and MCP servers. Use `codex mcp list` or `agy mcp list` to
+check the registered servers.
 
 If the preview shows existing files you want to keep, pass only the
 conflict-free target paths to both `apply` and `verify`. Check for
@@ -130,7 +131,7 @@ chezmoi apply
 - system Zsh with exact, reviewed Antidote plugin commits
 - current Homebrew packages and current VS Code extension releases
 - Pi with exact, reviewed extension pins and preserved runtime state
-- Firecrawl, Peekaboo (macOS only), iWiki, TAPD, Gongfeng, and Zhiyan Log MCP
+- Firecrawl, Peekaboo (macOS only), ags-query, iWiki, TAPD, and Gongfeng MCP
   servers shared by Antigravity, Cursor, Codex, and Pi
 - shared vendored skills deployed to `~/.agents/skills` (referenced by
   Antigravity via `~/.gemini/config/skills.json`)
@@ -149,13 +150,17 @@ Vendored router skills record their upstream sources, pinned revisions, and
 licenses inside their own skill directories.
 Shared agent instructions live only in `home/.chezmoitemplates/agents-md`.
 Shared MCP endpoints live in `home/.chezmoidata/mcp.toml`. Each client's MCP
-modifier preserves unrelated servers. The Firecrawl launcher reads its
-age-managed API key from
-`~/.config/firecrawl/api-key`. iWiki, TAPD, Gongfeng, and Zhiyan Log share
-the bearer token in `~/.config/taihu.txt`, which is age-managed with mode
-`0600`. Antigravity, Cursor, and Codex receive the token in their private MCP
-configurations; Pi reads it from the file when connecting. The file contains
-only the raw token, without a `Bearer ` prefix.
+modifier merges managed servers, removes retired managed servers, and preserves
+unrelated servers. The Firecrawl launcher reads its age-managed API key from
+`~/.config/firecrawl/api-key`. The local `ags-query` gateway
+(`~/.local/bin/ags-query`) provides compact read-only MCP and CLI access to AGS
+data query and Zhiyan Log; it reads its age-managed `ags-data-query` endpoint
+URL from `~/.config/ags-data-query/url`, its `ags-data-query` token from
+`~/.config/ags-data-query/token`, and its Zhiyan token from
+`~/.config/taihu.txt` (all mode `0600`; tokens are raw strings without a
+`Bearer ` prefix). iWiki, TAPD, and Gongfeng share `~/.config/taihu.txt`: Antigravity,
+Cursor, and Codex receive it in their private MCP configurations, and Pi reads
+it from the file when connecting.
 Shared skills use plain source or age-encrypted source for private content.
 Chezmoi decrypts private skills when deploying them to `~/.agents/skills`.
 Removed skills are deleted from the source and their deployed paths are listed

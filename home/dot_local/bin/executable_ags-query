@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+import { runMain } from "../lib/ags-query/main.mjs";
+
+const exitCode = await runMain(process.argv.slice(2));
+if (typeof exitCode === "number" && exitCode !== 0) {
+	process.exitCode = exitCode;
+}
