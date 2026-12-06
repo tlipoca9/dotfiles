@@ -50,6 +50,6 @@ description: 腾讯云资源标签（Tag）平台。用户询问云产品接入�
 - 对“目前、最新、谁负责、在哪里配置、哪些产品支持”等问题附原文更新时间。
 - 文档只是空目录或只含外链时，说明这一点并转向其子文档或直接依赖；不得把目录标题当作规则。
 
-## 相关 skill
+## 相关子 skill
 
-- 为 YunAPI 资源实现 CAM 与 Tag 集成（请求/资源标签、List 过滤、创建者标签）：用 `tencentcloud-cam`，本 skill 只补充 Tag 平台现行内部流程。
+- 为 YunAPI 资源实现 CAM 与 Tag 集成（请求/资源标签、List 过滤、创建者标签）：读 [`../cam/INSTRUCTIONS.md`](../cam/INSTRUCTIONS.md)，本子 skill 只补充 Tag 平台现行内部流程。

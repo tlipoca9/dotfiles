@@ -52,11 +52,4 @@ Use the iWiki MCP tools:
 - Internal query addresses in the protocol source are explicitly restricted to the self-developed network environment. For customer-facing API calls, follow the current public documentation linked from that source.
 - For missing or inconsistent data, compare environment/region, namespace/view, dimensions and mappings, reporting timestamps, aggregation period/type, and release state at the reporting, API, Dashboard, and alarm layers. A base metric being present does not alone establish that API mapping or alarm configuration is complete.
 - Source titles mark some alarm procedures as deprecated or closed to new integrations. Select their supported successors from the operation tree; do not infer support from an old document's continued existence.
-- Cite the specific iWiki page used. If current sources are inaccessible or disagree, state what could not be verified; do not present this index as current operational truth. Apply the parent skill's authorization and sensitive-data boundaries.
-
-## 共同边界
-
-- 联系人、入口、白名单、配额、版本、接口字段、审批流程、支持范围和当前状态属于易变事实；按本 skill 给出的来源回源核验。
-- 区分公开产品契约、内部现行流程、本地稳定摘要和历史资料；来源冲突时列出冲突与更新时间，不静默合并。
-- 默认可以搜索、读取、比较、设计和解释。修改平台配置、提交工单、发布、回滚或操作生产数据需要用户明确授权。
-- 不输出 SecretKey、Token、Cookie、服务账号凭证、完整签名请求或其他敏感信息。
+- Cite the specific iWiki page used. If current sources are inaccessible or disagree, state what could not be verified; do not present this index as current operational truth. Apply the shared boundaries in [`../../SKILL.md`](../../SKILL.md).

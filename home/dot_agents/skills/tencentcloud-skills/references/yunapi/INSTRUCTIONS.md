@@ -49,14 +49,8 @@ Treat this skill as the YunAPI runbook and router. The source is the iWiki “�
 - A successful backend log does not prove the external gateway accepted the response; preserve RequestId and inspect both boundaries.
 - Gray configuration is not globally effective until validated and globally released.
 
-## 相关 skill
+## 相关子 skill
 
-- YunAPI 资源的 CAM 鉴权、QCS 资源描述、请求/资源标签、List 过滤或创建者标签集成：用 `tencentcloud-cam`。
+- YunAPI 资源的 CAM 鉴权、QCS 资源描述、请求/资源标签、List 过滤或创建者标签集成：读 [`../cam/INSTRUCTIONS.md`](../cam/INSTRUCTIONS.md)。
 - 纯 YunAPI 规范评审可直接读 [references/spec-workflow.md](references/spec-workflow.md)，按其要求再读 [references/spec.md](references/spec.md)。
-
-## 共同边界
-
-- 联系人、入口、白名单、配额、版本、接口字段、审批流程、支持范围和当前状态属于易变事实；按本 skill 给出的来源回源核验。
-- 区分公开产品契约、内部现行流程、本地稳定摘要和历史资料；来源冲突时列出冲突与更新时间，不静默合并。
-- 默认可以搜索、读取、比较、设计和解释。修改平台配置、提交工单、发布、回滚或操作生产数据需要用户明确授权。
-- 不输出 SecretKey、Token、Cookie、服务账号凭证、完整签名请求或其他敏感信息。
+- 遵守父路由 [`../../SKILL.md`](../../SKILL.md) 中的共同边界。
