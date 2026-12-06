@@ -138,10 +138,12 @@ async () => {
 }
 ```
 
-## 3. CLS Full-Text Funnel Tips
+## 3. Multi-Pass In-Page Funnel & CLS Tips
 
+- **Pass 1 (batched OR queries)**: group target IDs (e.g. 10 per query) with bounded concurrency (4–6) and exponential backoff on rate limits. Enforce strict membership filtering (`id in current_batch`) so opportunistic cross-batch hits never shadow newer snapshots out of order, and prefer a structural health invariant (presence of a required post-ready key, sorted descending) over a brittle fixed cutoff timestamp.
+- **Pass 2 (single-ID retry)**: query remaining misses individually with broader filters, sorted descending.
+- **Pass 3 (deep scan against crowding)**: on full-text-only indexes (`KeyValueKeys: null`), child/forked records mentioning a parent ID (e.g. `SANDBOX_FORKED_FROM`) can crowd out the parent's own logs under small `Limit=10` queries—run a deeper page scan (`Limit=500`) for stragglers.
 - Tencent Cloud CLS `SearchLog` console endpoint pattern: `https://capi.cloud.tencent.com/cgi/cls?i=cls/SearchLog&uin=<uin>` with `X-CsrfCode`, `SyntaxRule: 1`, `Sort: "desc"`, `TopicId`, `From`, `To`, `Limit`.
 - When `DescribeIndex` reports `KeyValueKeys: null`, use exact quoted phrase matching (`"id1" OR "id2"`) and exclude summarized payloads (`AND NOT "response_body_summarized"`).
 - Start the worker inside `browser_evaluate` as a fire-and-forget async IIFE (stored on `window.__extractJob`) that returns immediately after the `/targets` handshake, then monitor `progress.json` with `schedule` rather than blocking `browser_evaluate` until timeout.
-- Always filter parsed hits strictly against the current batch's target ID set so older logs matching a different ID cannot overwrite newer snapshots out of order.
 - Reading API JSON via `JSON.parse` automatically decodes Go `encoding/json` HTML escapes (`\u0026`, `\u003c`, `\u003e`), unlike copy-pasting from the browser UI which can introduce double escaping (`\\u0026`).

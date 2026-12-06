@@ -1,6 +1,7 @@
 ---
 name: skill-retro
-description: Retro over recent Codex, Cursor, and Antigravity (including Paseo) sessions that proposes updates to the skills we maintain, new skills, and upstream additions or syncs for router skills, as a report for discussion. Use when asked to review, improve, or evolve the skill set from conversation history, including Chinese requests such as 复盘 skill、根据历史会话迭代 skill.
+description: Retro over recent Codex, Cursor, and Antigravity sessions to propose skill updates, new skills, or router syncs.
+disable-model-invocation: true
 ---
 
 # Skill retro

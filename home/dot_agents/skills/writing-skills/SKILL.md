@@ -1,6 +1,6 @@
 ---
 name: writing-skills
-description: Router over writing skills. Read before writing or editing text a person reads after the turn, such as RFCs, design docs, architecture diagrams, benchmark and measurement reports, research reports, PRDs (产品需求文档), runbooks, tickets, READMEs, API field descriptions, product copy (UI text, error messages, demo narration, articles), code review findings, doc comments, and PR bodies; when reviewing or reorganizing docs that read as AI-written, padded, defensive, crowded, or prototype-leaked (including Chinese requests such as 调研报告、产品需求文档、RFC、压测报告、文案、AI 味、防御性措辞、写得太啰嗦、润色、整理文档、去原型残留、让人读而不是 agent 读); and when asked to update these skills.
+description: Router over writing skills. Read before writing or editing human-facing text (RFCs, design/research/incident/benchmark reports, PRDs, runbooks, tickets, READMEs, API descriptions, product copy, review findings, comments, PR bodies), auditing AI/defensive/crowded prose, or updating these skills.
 license: MIT
 ---
 

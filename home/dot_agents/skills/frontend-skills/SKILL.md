@@ -1,6 +1,6 @@
 ---
 name: frontend-skills
-description: Router over vendored frontend skills. Use when building or redesigning a web page or component, writing or updating HTML/CSS or client-side JS (modals/dialogs/popovers, forms, layout, animations, Web APIs, accessibility, CWV performance, client security), running a UI design review, establishing design tokens, or modernizing legacy frontend code — including Chinese requests such as 页面/界面设计, 前端开发, 样式调整, UI 太丑, 设计评审, 配色, 对比度, 间距, 排版, 设计系统, 性能优化, 无障碍, 前端现代化; and when asked to update these skills. Not for backend logic, CI/CD, or non-web scripts.
+description: Router over vendored frontend skills. Use for web UI design, HTML/CSS/client-side JS (layout, forms, Web APIs, accessibility, CWV, client security), UI design reviews, design tokens, legacy frontend modernization, or updating these skills. Excludes backend logic and non-web scripts.
 license: MIT
 ---
 

@@ -1,6 +1,7 @@
 ---
 name: wx-cli
-description: 个人微信 / WeChat 本地数据查询，通过 `wx` CLI (jackwener/wx-cli)。Use when a task needs personal WeChat chat history, contacts, group members, favorites, Moments (朋友圈), official-account articles, or chat images. Not for Enterprise WeChat / WeCom (use wxwork-cli).
+description: Query local personal WeChat 4.x chats, contacts, favorites, Moments, and images via wx CLI.
+disable-model-invocation: true
 ---
 
 # Personal WeChat (`wx`)
