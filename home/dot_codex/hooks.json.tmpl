@@ -1,5 +1,17 @@
 {
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": {{ printf "node %s/.agents/scripts/command-guard.mjs codex" .chezmoi.homeDir | toJson }},
+            "timeoutSec": 3
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "matcher": "compact",

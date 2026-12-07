@@ -1,4 +1,18 @@
 {
+  "dotfiles-command-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|mcp_agy-fast_fast_run_checks",
+        "hooks": [
+          {
+            "type": "command",
+            "command": {{ printf "node %s/.agents/scripts/command-guard.mjs agy" .chezmoi.homeDir | toJson }},
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  },
   "paseo-observational-memory": {
     "PreInvocation": [
       {
