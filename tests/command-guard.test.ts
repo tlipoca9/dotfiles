@@ -146,7 +146,7 @@ test("Antigravity run_checks inspects every command and prioritizes deny over as
 			{ name: "diff", command: "git diff --stat" },
 		]),
 	);
-	assert.deepEqual(safe.stdout, {});
+	assert.deepEqual(safe.stdout, { decision: "allow" });
 
 	const askOnly = runGuard(
 		"agy",
@@ -190,7 +190,11 @@ test("Force push policy: ask on Antigravity, deny on Codex, allow --force-with-l
 		"git push --force-with-lease=refs/heads/main origin main",
 	];
 	for (const cmd of leaseCmds) {
-		assert.deepEqual(runGuard("agy", agyRunCommand(cmd)).stdout, {}, `agy allow: ${cmd}`);
+		assert.deepEqual(
+			runGuard("agy", agyRunCommand(cmd)).stdout,
+			{ decision: "allow" },
+			`agy allow: ${cmd}`,
+		);
 		assert.deepEqual(runGuard("codex", codexBash(cmd)).stdout, {}, `codex allow: ${cmd}`);
 	}
 });
@@ -223,7 +227,7 @@ test("Safe git operations and non-executing quoted text are allowed", () => {
 	for (const cmd of allowed) {
 		assert.deepEqual(
 			runGuard("agy", agyRunCommand(cmd)).stdout,
-			{},
+			{ decision: "allow" },
 			`expected agy allow for: ${cmd}`,
 		);
 		assert.deepEqual(
@@ -251,7 +255,9 @@ test("Global git flags and exotic blanket pathspecs are caught", () => {
 });
 
 test("Guard fails open on empty input, malformed JSON, unknown mode, or non-shell tools", () => {
-	assert.deepEqual(runGuard("agy", "").stdout, {});
+	assert.deepEqual(runGuard("agy", "").stdout, { decision: "allow" });
+	assert.deepEqual(runGuard("agy", "{not json").stdout, { decision: "allow" });
+	assert.deepEqual(runGuard("codex", "").stdout, {});
 	assert.deepEqual(runGuard("codex", "{not json").stdout, {});
 	assert.deepEqual(runGuard("unknown", agyRunCommand("git reset --hard")).stdout, {});
 	assert.deepEqual(
@@ -259,7 +265,7 @@ test("Guard fails open on empty input, malformed JSON, unknown mode, or non-shel
 			hookEventName: "PreToolUse",
 			toolCall: { name: "read_file", args: { Path: "/tmp/a" } },
 		}).stdout,
-		{},
+		{ decision: "allow" },
 	);
 	assert.deepEqual(
 		runGuard("codex", {
@@ -274,6 +280,6 @@ test("Guard fails open on empty input, malformed JSON, unknown mode, or non-shel
 			hookEventName: "PreToolUse",
 			toolCall: { name: "run_command", args: {} },
 		}).stdout,
-		{},
+		{ decision: "allow" },
 	);
 });

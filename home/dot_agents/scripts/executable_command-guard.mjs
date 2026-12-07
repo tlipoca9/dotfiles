@@ -7,7 +7,8 @@
  *
  * Pure decision core inspects shell command segments for repo-wide destructive
  * git operations, blanket git staging, and force pushes without lease. Fails
- * open (`{}`) on empty input, malformed JSON, or non-command tools.
+ * open (`{"decision":"allow"}` on Antigravity, `{}` on Codex) on empty input,
+ * malformed JSON, or non-command tools.
  */
 
 import fs from "node:fs";
@@ -343,7 +344,7 @@ const HARNESS_ADAPTERS = {
 		},
 		format(result) {
 			return result.action === "allow"
-				? {}
+				? { decision: "allow" }
 				: { decision: result.action, reason: result.reason };
 		},
 	},
@@ -377,16 +378,20 @@ function main() {
 		return;
 	}
 
+	const failOpen = () => {
+		process.stdout.write(`${JSON.stringify(adapter.format(ALLOW))}\n`);
+	};
+
 	let payload;
 	try {
 		const raw = fs.readFileSync(0, "utf8").trim();
 		if (!raw) {
-			process.stdout.write("{}\n");
+			failOpen();
 			return;
 		}
 		payload = JSON.parse(raw);
 	} catch {
-		process.stdout.write("{}\n");
+		failOpen();
 		return;
 	}
 
