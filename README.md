@@ -73,8 +73,10 @@ instructions for the default Codex home), `~/.gemini/config/rules/AGENTS.md`
 `~/.gemini/config/skills.json`), and the Ed25519 key pair under `~/.ssh`. It
 also merges the shared MCP servers into Codex and Antigravity
 (`~/.gemini/config/mcp_config.json`) settings and deploys their credentials, the
-Firecrawl launcher, the local `ags-query` gateway, and the local `dataq` and
-`session-query` CLIs. The merge preserves unrelated settings and MCP servers.
+Firecrawl launcher, the local `ags-query` gateway, the local `dataq` and
+`session-query` CLIs, and the stateless `PreToolUse` command guard
+(`~/.agents/scripts/command-guard.mjs`) wired into Antigravity and Codex
+`hooks.json`. The merge preserves unrelated settings and MCP servers.
 Use `codex mcp list` or `agy mcp list` to check the registered servers.
 
 If the preview shows existing files you want to keep, pass only the
@@ -140,6 +142,12 @@ chezmoi apply
   (`~/.gemini/config/rules/AGENTS.md`), Codex, Pi, and `~/.agents/AGENTS.md`;
   Cursor has no global AGENTS.md loader, so a Cursor User Rule directs its agent
   to read `~/.agents/AGENTS.md`
+- stateless `PreToolUse` command guard (`~/.agents/scripts/command-guard.mjs`)
+  wired into Antigravity (`run_command` and `mcp_agy-fast_fast_run_checks`) and
+  Codex (`Bash`) `hooks.json` to block repo-wide destructive git commands and
+  blanket staging, and prompt on Antigravity or block on Codex for
+  `git push --force`/`-f` (use `--force-with-lease` instead; Cursor and Pi rely
+  on shared `AGENTS.md` rules and native approvals)
 - only `~/.ssh/id_ed25519` and `id_ed25519.pub` under SSH management
 
 System declarations live in `home/.chezmoidata/darwin/packages.toml`; VS Code
@@ -168,8 +176,9 @@ Cursor, and Codex receive it in their private MCP configurations, and Pi reads
 it from the file when connecting.
 Shared skills use plain source or age-encrypted source for private content.
 Chezmoi decrypts private skills when deploying them to `~/.agents/skills`.
-Removed skills are deleted from the source and their deployed paths are listed
-in `home/.chezmoiremove`.
+Removed skills must be deleted from both the source directory under
+`home/dot_agents/skills/` and the deployed `~/.agents/skills/` target; chezmoi
+does not delete targets whose source files were removed.
 The repository retains
 current declarations and durable lifecycle automation; completed migrations
 remain available through Git history.

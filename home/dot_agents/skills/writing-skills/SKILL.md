@@ -1,6 +1,6 @@
 ---
 name: writing-skills
-description: Router over writing skills. Read before writing or editing human-facing text (RFCs, design/research/incident/benchmark reports, PRDs, runbooks, tickets, READMEs, API descriptions, product copy, review findings, comments, PR bodies), auditing AI/defensive/crowded prose, or updating these skills.
+description: Router over writing skills. Read before writing or editing human-facing text (RFCs, design/research/incident/benchmark reports, PRDs, runbooks, tickets, READMEs, API/product copy, reviews, PR bodies) or auditing AI prose.
 license: MIT
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: sandstorm-review
-description: Review Tencent Cloud AgentRuntime sandstorm changes against the develop baseline with commit-by-commit trajectory auditing and terminal-state design convergence analysis. Use for sandstorm MR or branch reviews, deep code review, design review, compatibility review, or requests to assess the complete current implementation. Keep the result as a draft unless the user explicitly asks to post comments.
+description: Review Tencent Cloud AgentRuntime sandstorm branches or MRs against develop via commit-trajectory and terminal-design convergence audits (code, design, compatibility). Draft only unless asked to post comments.
 ---
 
 # Sandstorm review

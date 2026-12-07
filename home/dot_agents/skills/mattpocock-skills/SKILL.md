@@ -1,6 +1,6 @@
 ---
 name: mattpocock-skills
-description: Router over Matt Pocock's engineering skills: TDD, bug/regression diagnosis, branch/PR review and PR bodies, throwaway prototypes, delegated research, domain modeling, deep-module design, human-step wizards, grilling plans, writing skills/AGENTS.md, named flows (ask-matt, grill-me, grill-with-docs, to-spec, to-tickets, implement, implement-spec, wayfinder, triage, improve-codebase-architecture, retro, handoff, teach, to-questionnaire, wait-what, setup-matt-pocock-skills), or updating these skills.
+description: Router over Matt Pocock's engineering skills for TDD, bug diagnosis, PR review, prototypes, research, domain/module design, grilling, writing AGENTS.md/skills, and named flows (grill-me, to-spec, to-tickets, implement, retro).
 license: MIT
 metadata:
   upstream: https://github.com/mattpocock/skills

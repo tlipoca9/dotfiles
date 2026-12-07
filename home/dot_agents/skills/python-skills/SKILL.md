@@ -1,6 +1,6 @@
 ---
 name: python-skills
-description: Router over vendored Python skills. Use whenever running Python scripts, installing or adding dependencies, creating virtual environments, writing standalone scripts with inline metadata, or building and packaging a Python project, and when asked to update these skills.
+description: Router over Python skills. Use when running Python scripts, managing dependencies or virtualenvs, writing inline-metadata scripts, packaging Python projects, or updating these skills.
 license: Apache-2.0
 ---
 

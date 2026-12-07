@@ -1,6 +1,6 @@
 ---
 name: local-machine-environments
-description: Router over this Mac's local runtime environments. Use before creating or selecting a local container runtime, for local container builds, runs, Compose, Docker-compatible SDKs, or Testcontainers, and when diagnosing local Podman connection or disk-space failures. Excludes remote container hosts and cloud deployments.
+description: Router over this Mac's local runtimes. Use before choosing or building with local containers (Podman, Compose, Docker SDKs, Testcontainers) or diagnosing Podman connection/disk issues. Excludes remote/cloud hosts.
 ---
 
 # Local machine environments

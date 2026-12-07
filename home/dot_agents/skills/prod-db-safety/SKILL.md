@@ -1,6 +1,6 @@
 ---
 name: prod-db-safety
-description: Safe read-only querying and production data-fix SQL authoring for live databases (shared, staging, pre-prod, and production, including read-only replicas). Use before ad-hoc SQL via CLI, kubectl exec, or temporary pods, inspecting unknown-scale tables, authoring UPDATE/DELETE runbooks, or diagnosing slow live queries. Excludes local dev/test databases.
+description: Safe read-only queries and data-fix SQL for live DBs (shared, staging, pre-prod, prod, replicas). Use before ad-hoc SQL, kubectl exec probes, unknown-scale table checks, or UPDATE/DELETE runbooks. Excludes local DBs.
 ---
 
 # Production database safety

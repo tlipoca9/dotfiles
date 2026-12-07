@@ -1,6 +1,6 @@
 ---
 name: zhiyan-opx
-description: Operate, integrate, and troubleshoot Tencent Cloud internal Zhiyan 运维X (plugin_opx) scripts, artifacts, execution media, HTML logs, and 云盾变更计划 approvals. Use when registering or updating 运维X scripts, passing task parameters, configuring FileOutputs or PACK_STRATEGY, enabling artifacts past the AI test-report gate, submitting or linking 云盾变更计划 / 现网紧急变更 approvals, batching prod runs, or debugging execution media and HTML iframe rendering.
+description: Operate and troubleshoot Tencent Cloud Zhiyan 运维X (plugin_opx) scripts, parameters, FileOutputs/PACK_STRATEGY, artifacts, HTML logs, execution media, and 云盾变更计划/现网紧急变更 approvals or batched prod runs.
 ---
 
 # Zhiyan 运维X (`plugin_opx`)

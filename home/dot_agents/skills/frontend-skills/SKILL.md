@@ -1,6 +1,6 @@
 ---
 name: frontend-skills
-description: Router over vendored frontend skills. Use for web UI design, HTML/CSS/client-side JS (layout, forms, Web APIs, accessibility, CWV, client security), UI design reviews, design tokens, legacy frontend modernization, or updating these skills. Excludes backend logic and non-web scripts.
+description: Router over frontend skills. Use for web UI design, HTML/CSS/client JS (layout, forms, Web APIs, a11y, CWV, client security), design tokens, UI reviews, legacy modernization, or skill updates. Excludes backend code.
 license: MIT
 ---
 

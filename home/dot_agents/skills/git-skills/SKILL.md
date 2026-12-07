@@ -1,6 +1,6 @@
 ---
 name: git-skills
-description: Router over git and GitHub skills. Read before making git commits or updating changelogs, use whenever interacting with GitHub through the `gh` CLI (issues, PRs, CI runs, `gh api` queries) or a task needs to research, analyze, or cite a remote repository's source code (github.com, git.woa.com, any git host), and when asked to update these skills.
+description: Router over git and GitHub skills. Read before git commits or changelog updates, when using gh CLI (issues, PRs, CI, gh api), when researching remote repos (github.com, git.woa.com), or when updating these skills.
 license: Apache-2.0
 ---
 

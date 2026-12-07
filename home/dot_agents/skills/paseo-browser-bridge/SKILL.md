@@ -1,6 +1,6 @@
 ---
 name: paseo-browser-bridge
-description: Use the Paseo built-in browser to inspect undocumented internal Web UI APIs (Zhiyan, Yundun, Tencent Cloud console) or bulk-extract read-only data from authenticated consoles via a local 127.0.0.1 HTTP bridge when curl hits SSO/iOA redirects, OpenAPI omits live contracts, or browser_evaluate truncates large JSON.
+description: Inspect undocumented internal Web UI APIs (Zhiyan, Yundun, Tencent Cloud) or bulk-extract console data via Paseo browser + local 127.0.0.1 HTTP bridge when curl hits SSO/iOA or browser_evaluate truncates large JSON.
 ---
 
 # Paseo Browser Inspection & Local HTTP Bridge

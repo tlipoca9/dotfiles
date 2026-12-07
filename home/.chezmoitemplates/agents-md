@@ -19,25 +19,18 @@ editing.
 
 ## Working tree safety
 
-- Treat unrelated working-tree changes as belonging to the user or another
-  agent; preserve them untouched and report conflicts instead of discarding or
-  silently resolving them.
-- Never run repository-wide destructive git operations (`git reset --hard`,
-  `git checkout -- .`, `git restore .`, `git clean`, `git stash`).
-- Commit, amend, rebase, or push only when explicitly requested (an invoked
-  workflow skill that explicitly authorizes local commits or local history
-  compression covers those local actions; pushing always requires an explicit
-  request). When staging, stage only the specific task files rather than
-  `git add .` or `git add -A`.
+- Preserve unrelated working-tree changes untouched and report conflicts instead
+  of discarding them; avoid repo-wide destructive git (`reset --hard`,
+  `checkout -- .`, `restore .`, `clean`, `stash`) and blanket staging
+  (`git add .`, `-A`, `-u`).
+- Commit, amend, rebase, or push only when explicitly requested (local commits
+  or history compression are allowed when an invoked workflow skill authorizes
+  them; pushing always requires explicit approval), staging only specific task
+  files.
 
 ## Skill and tool pointers
 
-- **Human-facing writing** (reports, RFCs, design docs, PRDs, tickets, API
-  descriptions, PR bodies, product copy): read
-  `~/.agents/skills/writing-skills/SKILL.md` and follow it. Keep replies plain,
-  direct, and cold-readable for a peer without this conversation.
-- **Live databases** (shared, staging, pre-prod, production, including
-  read-only replicas): read `~/.agents/skills/prod-db-safety/SKILL.md` before
+- **Live databases**: read `~/.agents/skills/prod-db-safety/SKILL.md` before
   running ad-hoc SQL or authoring data-fix runbooks.
 - **Local structured data** (large JSON, JSONL, YAML, `output.txt` spills, or
   local SQLite): inspect with `dataq outline`, then `dataq query --batch` (or
@@ -49,7 +42,6 @@ editing.
 - **Diagrams**: `[archify explainer: on-demand]` — generate an Archify one-page
   Explainer only when explicitly requested.
 {{- if eq .chezmoi.os "darwin" }}
-- **Dotfiles**: home-directory configuration on this Mac is managed by chezmoi;
-  read `~/.agents/skills/dotfiles-skills/SKILL.md` and edit the dotfiles source
-  rather than deployed targets.
+- **Dotfiles**: edit the chezmoi source, not deployed targets — read
+  `~/.agents/skills/dotfiles-skills/SKILL.md` first.
 {{- end }}

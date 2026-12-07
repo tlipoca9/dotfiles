@@ -1,6 +1,6 @@
 ---
 name: wxwork-cli
-description: Query Enterprise WeChat / WeCom messages with wxwork for chat history, keyword search, stable message references, 日报、周报、项目进展, and incremental message checks. Also use for wxwork index synchronization, sender-index upgrades, and service recovery. Excludes personal WeChat, documents, calendars, and meetings.
+description: Query Enterprise WeChat / WeCom messages via wxwork for chat history, keyword search, 日报/周报/项目进展, incremental checks, or index sync/recovery. Excludes personal WeChat, docs, calendars, and meetings.
 ---
 
 # WeCom messages
