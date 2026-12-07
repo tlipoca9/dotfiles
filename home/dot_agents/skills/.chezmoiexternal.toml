@@ -30,3 +30,14 @@ executable = true
 type = "file"
 url = "https://raw.githubusercontent.com/tt-a1i/archify/0bca221f87be336615c56f1e93dcb16a038e5ec7/archify-pr/references/pr-workflow.md"
 checksum.sha256 = "dc671e0210f8bee9409c6453ab2b06ad80612753d1e4e4a0efe83fc85abcff5f"
+
+# Pin last30days v4.9.0 from the immutable GitHub Release archive, excluding
+# SKILL.md and agents/openai.yaml so local overrides keep manual-only invocation.
+# Upstream repo: https://github.com/mvanhorn/last30days-skill (tag v4.9.0)
+["last30days"]
+type = "archive"
+url = "https://github.com/mvanhorn/last30days-skill/releases/download/v4.9.0/last30days.skill"
+format = "zip"
+checksum.sha256 = "9bd7d0e93e280068710f17c6667500e940acf9c8e54c7040520dfce669b3d06c"
+stripComponents = 1
+exclude = ["*/SKILL.md", "*/agents/openai.yaml"]
