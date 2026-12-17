@@ -17,6 +17,8 @@
 !.config/firecrawl/api-key
 !.config/taihu.txt
 !.gemini
+!.gemini/antigravity-cli
+!.gemini/antigravity-cli/settings.json
 !.gemini/config
 !.gemini/config/hooks.json
 !.gemini/config/mcp_config.json

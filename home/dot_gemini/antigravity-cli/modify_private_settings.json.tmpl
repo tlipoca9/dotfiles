@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Merge dotfiles-owned Antigravity CLI permission allow rules while preserving runtime state."""
+
+from __future__ import annotations
+
+import json
+import sys
+
+
+MANAGED_PERMISSION_ALLOW = (
+    "mcp(agy-fast_fast/batch_search)",
+    "mcp(agy-fast_fast/quick_outline)",
+)
+
+
+def main() -> int:
+    raw = sys.stdin.read()
+    try:
+        settings = json.loads(raw) if raw.strip() else {}
+    except json.JSONDecodeError as error:
+        print(f"Antigravity CLI settings are not valid JSON: {error}", file=sys.stderr)
+        return 1
+    if not isinstance(settings, dict):
+        print("Antigravity CLI settings must contain a JSON object", file=sys.stderr)
+        return 1
+
+    raw_permissions = settings.get("permissions")
+    if raw_permissions is None:
+        permissions: dict[str, object] = {}
+    elif isinstance(raw_permissions, dict):
+        permissions = dict(raw_permissions)
+    else:
+        print("Antigravity CLI settings 'permissions' must be a JSON object", file=sys.stderr)
+        return 1
+
+    raw_allow = permissions.get("allow")
+    if raw_allow is None:
+        allow: list[object] = []
+    elif isinstance(raw_allow, list):
+        allow = list(raw_allow)
+    else:
+        print("Antigravity CLI settings 'permissions.allow' must be a JSON array", file=sys.stderr)
+        return 1
+
+    for rule in MANAGED_PERMISSION_ALLOW:
+        if rule not in allow:
+            allow.append(rule)
+
+    permissions["allow"] = allow
+    settings["permissions"] = permissions
+
+    json.dump(settings, sys.stdout, ensure_ascii=False, indent=2)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

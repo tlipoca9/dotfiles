@@ -287,6 +287,7 @@ test("Linux .chezmoiignore allowlist covers all cross-platform agent configs and
 		".agents/scripts/paseo-om-hook.mjs",
 		".codex/AGENTS.md",
 		".codex/hooks.json",
+		".gemini/antigravity-cli/settings.json",
 		".gemini/config/hooks.json",
 		".gemini/config/rules/AGENTS.md",
 		".gemini/config/skills.json",
