@@ -36,6 +36,7 @@ test("renders the managed Pi appearance settings and clears removed plugin keys"
 	assert.equal(theme.colors.thinkingHigh, "focus");
 	assert.deepEqual(settings.packages, [
 		"npm:pi-lens@4.6.2",
+		"npm:pi-cursor-sdk@0.5.67",
 	]);
 	assert.equal(settings.subagents, undefined);
 	assert.equal(settings["observational-memory"], undefined);

@@ -14,6 +14,12 @@ if [[ -d "$HOME/.iwiki" ]]; then
   path+=("$HOME/.iwiki")
 fi
 
+# Keep pi-cursor-sdk pure: disable Cursor native tools and Cursor MCP/settings,
+# and route all file/shell execution through Pi's own tools and hooks.
+export PI_CURSOR_NATIVE_TOOLS=0
+export PI_CURSOR_EXPOSE_BUILTIN_TOOLS=1
+export PI_CURSOR_SETTING_SOURCES=none
+
 [[ -o interactive ]] || return
 
 # Local-only history shared by concurrent shells on this Mac.
