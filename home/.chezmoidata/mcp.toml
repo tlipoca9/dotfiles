@@ -5,7 +5,7 @@ clients = ["antigravity"]
 [mcp.shared.peekaboo]
 command = ".local/bin/peekaboo-mcp"
 os = "darwin"
-clients = ["antigravity"]
+clients = ["antigravity", "pi"]
 
 [mcp.shared.iWiki]
 url = "https://prod.mcp.it.woa.com/app_iwiki_mcp/mcp3"

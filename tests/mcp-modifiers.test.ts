@@ -318,7 +318,7 @@ test("Pi MCP modifier registers ags-query, removes legacy zhiyan-log, and preser
 		{
 			name: "darwin migration removes zhiyan-log, antigravity-only servers, and retired browser servers while preserving custom config",
 			os: "darwin",
-			expectPeekaboo: false,
+			expectPeekaboo: true,
 			input: {
 				settings: { toolPrefix: "server", idleTimeout: 10 },
 				imports: ["cursor"],
@@ -359,7 +359,7 @@ test("Pi MCP modifier registers ags-query, removes legacy zhiyan-log, and preser
 		{
 			name: "empty config bootstraps managed Pi servers cleanly",
 			os: "darwin",
-			expectPeekaboo: false,
+			expectPeekaboo: true,
 			input: {},
 		},
 	];
@@ -387,7 +387,6 @@ test("Pi MCP modifier registers ags-query, removes legacy zhiyan-log, and preser
 
 			assert.equal("zhiyan-log" in servers, false, "legacy zhiyan-log must be removed");
 			assert.equal("firecrawl" in servers, false, "antigravity-only firecrawl must be removed from Pi");
-			assert.equal("peekaboo" in servers, false, "antigravity-only peekaboo must be removed from Pi");
 			assert.equal("chrome-devtools" in servers, false);
 			assert.equal("playwright" in servers, false);
 
