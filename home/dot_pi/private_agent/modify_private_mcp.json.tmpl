@@ -43,9 +43,10 @@ for name, shared in SHARED_SERVERS.items():
             "url": shared["url"],
         }
         if shared.get("auth") != "none":
+            token_file = str(shared.get("token_file") or ".config/taihu.txt")
             server["headers"] = {
                 "Authorization": "!echo Bearer $(/bin/cat "
-                + shlex.quote({{ .chezmoi.homeDir | quote }} + "/.config/taihu.txt")
+                + shlex.quote({{ .chezmoi.homeDir | quote }} + "/" + token_file)
                 + ")",
             }
         if name == "tapd_mcp_http":

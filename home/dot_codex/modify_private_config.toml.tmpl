@@ -36,7 +36,10 @@ ACTIVE_SHARED_SERVERS = {
 INACTIVE_SHARED_SERVERS = tuple(
     name for name, shared in SHARED_SERVERS.items() if not is_active_server(shared)
 )
-TOKEN = ({{ include "dot_config/encrypted_private_taihu.txt.age" | decrypt | quote }}).strip()
+TOKENS = {
+    ".config/taihu.txt": ({{ include "dot_config/encrypted_private_taihu.txt.age" | decrypt | quote }}).strip(),
+    ".config/ags-docs-token.txt": ({{ include "dot_config/encrypted_private_ags-docs-token.txt.age" | decrypt | quote }}).strip(),
+}
 REMOVED_SERVERS = ("zhiyan-log",) + INACTIVE_SHARED_SERVERS
 ANY_TABLE = re.compile(r"(?m)^[ \t]*(?:\[\[([^\]\r\n]+)\]\]|\[([^\]\r\n]+)\])[ \t]*(?:#.*)?$")
 TOML_KEY_SEGMENT = re.compile(r'[ \t]*(?:"((?:[^"\\]|\\.)*)"|\'([^\']*)\'|([A-Za-z0-9_-]+))[ \t]*')
@@ -126,10 +129,10 @@ def remove_server(config: str, name: str) -> str:
     return config
 
 
-def bearer_token(name: str) -> str:
-    token = TOKEN
+def bearer_token(name: str, token_file: str = ".config/taihu.txt") -> str:
+    token = TOKENS.get(token_file, "")
     if not token or "\r" in token or "\n" in token or token.startswith("Bearer "):
-        raise ValueError(f"Invalid MCP bearer token for {name}")
+        raise ValueError(f"Invalid MCP bearer token for {name} ({token_file})")
     return token
 
 
@@ -145,7 +148,8 @@ def managed_fields(name: str, shared: dict[str, object]) -> dict[str, object]:
             "url": str(shared["url"]),
         }
         if shared.get("auth") != "none":
-            fields["http_headers"] = {"Authorization": "Bearer " + bearer_token(name)}
+            token_file = str(shared.get("token_file") or ".config/taihu.txt")
+            fields["http_headers"] = {"Authorization": "Bearer " + bearer_token(name, token_file)}
     if isinstance(shared.get("codex_enabled_tools"), list):
         fields["enabled_tools"] = shared["codex_enabled_tools"]
     if isinstance(shared.get("codex_disabled_tools"), list):

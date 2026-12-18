@@ -8,7 +8,7 @@ os = "darwin"
 
 [mcp.shared.getoutline]
 url = "https://ags-docs.woa.com/mcp"
-auth = "none"
+token_file = ".config/ags-docs-token.txt"
 
 [mcp.shared.iWiki]
 url = "https://prod.mcp.it.woa.com/app_iwiki_mcp/mcp3"

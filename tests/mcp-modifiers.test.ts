@@ -284,7 +284,10 @@ test("Cursor MCP modifier registers ags-query, removes legacy zhiyan-log, and pr
 			assert.equal(servers.tapd_mcp_http?.url, "https://mcpgw.knot.woa.com/tapd/");
 			assert.equal(servers.gongfeng?.url, "https://mcpgw.knot.woa.com/gongfeng");
 			assert.equal(servers.getoutline?.url, "https://ags-docs.woa.com/mcp");
-			assert.equal("headers" in (servers.getoutline ?? {}), false);
+			assert.match(
+				String((servers.getoutline?.headers as Record<string, unknown> | undefined)?.Authorization ?? ""),
+				/^Bearer \S+$/,
+			);
 
 			if (tc.expectPeekaboo) {
 				assert.equal(servers.peekaboo?.command, `${MOCK_HOME}/.local/bin/peekaboo-mcp`);
@@ -662,7 +665,10 @@ test("Codex TOML modifier registers ags-query, removes legacy zhiyan-log tables/
 				assert.equal("peekaboo" in servers, false, "darwin-only peekaboo must be omitted on Linux");
 			}
 			assert.equal(servers.getoutline?.url, "https://ags-docs.woa.com/mcp");
-			assert.equal("http_headers" in (servers.getoutline ?? {}), false);
+			assert.match(
+				String((servers.getoutline?.http_headers as Record<string, unknown> | undefined)?.Authorization ?? ""),
+				/^Bearer \S+$/,
+			);
 			assert.equal(servers["ags-query"]?.command, `${MOCK_HOME}/.local/bin/ags-query`);
 			assert.equal(servers["ags-query"]?.startup_timeout_sec, 120);
 			assert.equal(servers["ags-query"]?.tool_timeout_sec, 600);

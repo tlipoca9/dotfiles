@@ -13,6 +13,7 @@
 !.config/ags-data-query
 !.config/ags-data-query/token
 !.config/ags-data-query/url
+!.config/ags-docs-token.txt
 !.config/firecrawl
 !.config/firecrawl/api-key
 !.config/taihu.txt
