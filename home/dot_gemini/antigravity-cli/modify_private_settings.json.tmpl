@@ -7,10 +7,10 @@ import json
 import sys
 
 
-MANAGED_PERMISSION_ALLOW = (
+RETIRED_PERMISSION_ALLOW = {
     "mcp(agy-fast_fast/batch_search)",
     "mcp(agy-fast_fast/quick_outline)",
-)
+}
 
 
 def main() -> int:
@@ -25,29 +25,17 @@ def main() -> int:
         return 1
 
     raw_permissions = settings.get("permissions")
-    if raw_permissions is None:
-        permissions: dict[str, object] = {}
-    elif isinstance(raw_permissions, dict):
+    if isinstance(raw_permissions, dict):
         permissions = dict(raw_permissions)
-    else:
+        raw_allow = permissions.get("allow")
+        if isinstance(raw_allow, list):
+            permissions["allow"] = [
+                rule for rule in raw_allow if rule not in RETIRED_PERMISSION_ALLOW
+            ]
+            settings["permissions"] = permissions
+    elif raw_permissions is not None:
         print("Antigravity CLI settings 'permissions' must be a JSON object", file=sys.stderr)
         return 1
-
-    raw_allow = permissions.get("allow")
-    if raw_allow is None:
-        allow: list[object] = []
-    elif isinstance(raw_allow, list):
-        allow = list(raw_allow)
-    else:
-        print("Antigravity CLI settings 'permissions.allow' must be a JSON array", file=sys.stderr)
-        return 1
-
-    for rule in MANAGED_PERMISSION_ALLOW:
-        if rule not in allow:
-            allow.append(rule)
-
-    permissions["allow"] = allow
-    settings["permissions"] = permissions
 
     json.dump(settings, sys.stdout, ensure_ascii=False, indent=2)
     sys.stdout.write("\n")

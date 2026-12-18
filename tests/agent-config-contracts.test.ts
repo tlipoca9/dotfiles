@@ -122,37 +122,6 @@ test("Global AGENTS.md templates render cleanly for darwin and linux within cont
 	}
 });
 
-test("agy-fast rule stays within budget and discloses Swarm reference outside rules/", () => {
-	const rulePath = path.join(
-		HOME_DIR,
-		"dot_gemini/config/plugins/agy-fast/rules/AGENTS.md",
-	);
-	const ruleText = readFileSync(rulePath, "utf8");
-	assert.ok(
-		ruleText.length <= BUDGETS.agyFastRuleMaxChars,
-		`agy-fast rules/AGENTS.md is ${ruleText.length} chars > budget ${BUDGETS.agyFastRuleMaxChars}`,
-	);
-
-	// Ensure no extra auto-loaded files sit beside AGENTS.md in rules/.
-	const rulesDirEntries = readdirSync(path.dirname(rulePath));
-	assert.deepEqual(rulesDirEntries, ["AGENTS.md"]);
-
-	// Verify every disclosed reference path mentioned in agy-fast rules exists outside rules/.
-	const refs = [
-		...ruleText.matchAll(/~\/\.gemini\/config\/plugins\/agy-fast\/([A-Za-z0-9._/-]+)/g),
-	];
-	assert.ok(refs.length >= 1, "expected at least one disclosed agy-fast reference pointer");
-	for (const [, relRef] of refs) {
-		assert.equal(
-			relRef.startsWith("rules/"),
-			false,
-			`disclosed reference ${relRef} must live outside rules/ to prevent auto-loading`,
-		);
-		const sourceRef = path.join(HOME_DIR, "dot_gemini/config/plugins/agy-fast", relRef);
-		assert.ok(existsSync(sourceRef), `missing disclosed reference source: ${sourceRef}`);
-	}
-});
-
 test("Managed plaintext skill descriptions stay within per-skill context budgets", () => {
 	const skillsRoot = path.join(HOME_DIR, "dot_agents/skills");
 	const dirs = readdirSync(skillsRoot, { withFileTypes: true })
@@ -267,7 +236,6 @@ test("Agent hook and skill JSON templates render validly across OSes and point t
 	const agyPre = agyHooks["dotfiles-command-guard"]?.PreToolUse?.[0];
 	assert.ok(agyPre, "Antigravity hooks.json missing dotfiles-command-guard PreToolUse");
 	assert.match(String(agyPre.matcher), /run_command/);
-	assert.match(String(agyPre.matcher), /mcp_agy-fast_fast_run_checks/);
 	assert.match(String(agyPre.hooks?.[0]?.command), /command-guard\.mjs agy/);
 
 	const codexHooks = JSON.parse(
@@ -291,9 +259,6 @@ test("Linux .chezmoiignore allowlist covers all cross-platform agent configs and
 		".gemini/config/hooks.json",
 		".gemini/config/rules/AGENTS.md",
 		".gemini/config/skills.json",
-		".gemini/config/plugins/agy-fast/rules/AGENTS.md",
-		".gemini/config/plugins/agy-fast/references",
-		".gemini/config/plugins/agy-fast/references/swarm-workers.md",
 	];
 	for (const target of requiredLinuxTargets) {
 		assert.equal(

@@ -14,26 +14,23 @@ function runModifier(input: string) {
 	});
 }
 
-test("seeds read-only agy-fast MCP allow rules on empty settings", () => {
+test("renders empty object on empty settings", () => {
 	const result = runModifier("");
 	assert.equal(result.status, 0, result.stderr);
-	assert.deepEqual(JSON.parse(result.stdout), {
-		permissions: {
-			allow: [
-				"mcp(agy-fast_fast/batch_search)",
-				"mcp(agy-fast_fast/quick_outline)",
-			],
-		},
-	});
+	assert.deepEqual(JSON.parse(result.stdout), {});
 });
 
-test("preserves runtime keys and custom permission rules without duplicates", () => {
+test("prunes retired agy-fast MCP allow rules while preserving runtime keys and custom rules", () => {
 	const existing = {
 		trustedWorkspaces: ["/Users/example/repo"],
 		agentMode: "auto",
 		permissions: {
-			allow: ["command(git status)", "mcp(agy-fast_fast/batch_search)"],
-			ask: ["mcp(agy-fast_fast/run_checks)"],
+			allow: [
+				"command(git status)",
+				"mcp(agy-fast_fast/batch_search)",
+				"mcp(agy-fast_fast/quick_outline)",
+			],
+			ask: ["command(rm -i)"],
 			deny: ["command(rm -rf)"],
 		},
 	};
@@ -43,12 +40,8 @@ test("preserves runtime keys and custom permission rules without duplicates", ()
 		trustedWorkspaces: ["/Users/example/repo"],
 		agentMode: "auto",
 		permissions: {
-			allow: [
-				"command(git status)",
-				"mcp(agy-fast_fast/batch_search)",
-				"mcp(agy-fast_fast/quick_outline)",
-			],
-			ask: ["mcp(agy-fast_fast/run_checks)"],
+			allow: ["command(git status)"],
+			ask: ["command(rm -i)"],
 			deny: ["command(rm -rf)"],
 		},
 	});
