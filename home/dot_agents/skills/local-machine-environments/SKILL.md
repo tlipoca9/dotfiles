@@ -1,6 +1,6 @@
 ---
 name: local-machine-environments
-description: Router over this Mac's local runtimes. Use before choosing or building with local containers (Podman, Compose, Docker SDKs, Testcontainers) or diagnosing Podman connection/disk issues. Excludes remote/cloud hosts.
+description: Router over this Mac's local runtimes. Use before choosing or building with local containers (Kiri, Docker CLI, Compose, Docker SDKs, Testcontainers) or diagnosing Kiri connection/disk issues. Excludes remote/cloud hosts.
 ---
 
 # Local machine environments
@@ -15,7 +15,7 @@ Each **sub-skill** describes one runtime on this machine and lives in `reference
 
 | Sub-skill | Reach for it when |
 |---|---|
-| [`podman`](references/podman/INSTRUCTIONS.md) | Any local container work: builds, runs, Compose, Docker-compatible SDKs, Testcontainers, or Podman connection and disk-space failures |
+| [`kiri`](references/kiri/INSTRUCTIONS.md) | Any local container work: builds, runs, Compose, Docker-compatible SDKs, Testcontainers, or Kiri daemon, connection, and disk-space failures |
 
 ## Updating
 

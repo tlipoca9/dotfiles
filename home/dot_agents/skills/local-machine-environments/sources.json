@@ -1,4 +1,6 @@
 {
   "sources": [],
-  "local": ["podman"]
+  "local": [
+    "kiri"
+  ]
 }

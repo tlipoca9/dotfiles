@@ -9,6 +9,11 @@ if [[ -d "$HOME/.local/bin" ]]; then
   path=("$HOME/.local/bin" $path)
 fi
 
+if [[ -d "$HOME/.kiri/bin" ]]; then
+  typeset -U path PATH
+  path=("$HOME/.kiri/bin" $path)
+fi
+
 if [[ -d "$HOME/.iwiki" ]]; then
   typeset -U path PATH
   path+=("$HOME/.iwiki")
