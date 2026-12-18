@@ -17,7 +17,13 @@ MANAGED_SETTINGS = {
     "hideThinkingBlock": False,
     "enableInstallTelemetry": False,
     "packages": [
-        "npm:pi-lens@4.6.2",
+        {
+            "source": "npm:pi-lens@4.6.2",
+            "skills": [
+                "skills/pi-lens-ast-grep",
+                "skills/pi-lens-lsp-navigation",
+            ],
+        },
         "npm:pi-cursor-sdk@0.5.67",
     ],
 }

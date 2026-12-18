@@ -18,6 +18,29 @@
   "tests": {
     "enabled": false
   },
+  "readGuard": {
+    "enabled": false
+  },
+  "tools": {
+    "effective_config": {
+      "enabled": false
+    },
+    "project_report": {
+      "enabled": false
+    },
+    "symbol_search": {
+      "enabled": false
+    },
+    "module_report": {
+      "enabled": false
+    },
+    "read_symbol": {
+      "enabled": false
+    },
+    "read_enclosing": {
+      "enabled": false
+    }
+  },
   "widget": {
     "visible": false
   },
