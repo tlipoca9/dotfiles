@@ -1,6 +1,6 @@
 ---
 name: tencentcloud-skills
-description: Router over Tencent Cloud internal platform skills: Barad (云监控), YunAPI CAM & Tag integration, Coding-CI (QCI / .coding-ci.yml), Rainbow (七彩石), Tag (资源标签), and YunAPI / CAPI 3.0.
+description: "Router over Tencent Cloud internal platform skills: Barad (云监控), YunAPI CAM & Tag integration, Coding-CI (QCI / .coding-ci.yml), Rainbow (七彩石), Tag (资源标签), and YunAPI / CAPI 3.0."
 ---
 
 # Tencent Cloud platform skills

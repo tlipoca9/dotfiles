@@ -11,7 +11,6 @@ MANAGED_SETTINGS = {
     "defaultProvider": "openai-codex",
     "defaultModel": "gpt-5.6-sol",
     "defaultThinkingLevel": "high",
-    "enabledModels": ["openai-codex/*", "openai/gpt-*"],
     "tuiMode": "fullscreen",
     "quietStartup": True,
     "theme": "atom-one-dark",
@@ -23,6 +22,7 @@ MANAGED_SETTINGS = {
 }
 
 REMOVED_SETTINGS_KEYS = (
+    "enabledModels",
     "subagents",
     "observational-memory",
     "extensionChangelogVersions",
