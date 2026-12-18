@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 /**
- * Stateless PreToolUse command guard for Antigravity and Codex.
+ * Stateless PreToolUse command guard for Antigravity, Codex, Cursor, and Pi.
  *
  * Usage:
- *   node command-guard.mjs <agy|codex>
+ *   node command-guard.mjs <agy|codex|cursor>
  *
  * Pure decision core inspects shell command segments for repo-wide destructive
  * git operations, blanket git staging, and force pushes without lease. Fails
- * open (`{"decision":"allow"}` on Antigravity, `{}` on Codex) on empty input,
- * malformed JSON, or non-command tools.
+ * open (`{"decision":"allow"}` on Antigravity, `{}` on Codex/Cursor) on empty
+ * input, malformed JSON, or non-command tools.
  */
 
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const GIT_GLOBAL_OPTS_WITH_ARG = new Set([
 	"-C",
@@ -314,7 +315,7 @@ function evaluateGitCommand(subcommand, args) {
 	return ALLOW;
 }
 
-function evaluateCommandLine(commandLine) {
+export function evaluateCommandLine(commandLine) {
 	if (typeof commandLine !== "string" || !commandLine.trim()) return ALLOW;
 	let worst = ALLOW;
 	for (const rawTokens of splitCommandSegments(commandLine)) {
@@ -369,6 +370,28 @@ const HARNESS_ADAPTERS = {
 			};
 		},
 	},
+	cursor: {
+		extract(payload) {
+			const toolName = String(payload?.tool_name ?? payload?.toolName ?? "").trim();
+			if (toolName && !/^(?:shell|bash)$/i.test(toolName)) return [];
+			const input = payload?.tool_input ?? payload?.toolInput;
+			const cmd =
+				typeof input?.command === "string"
+					? input.command
+					: typeof payload?.command === "string"
+						? payload.command
+						: "";
+			return cmd ? [cmd] : [];
+		},
+		format(result) {
+			if (result.action === "allow") return {};
+			return {
+				permission: result.action,
+				user_message: result.reason,
+				agent_message: result.reason,
+			};
+		},
+	},
 };
 
 function main() {
@@ -404,4 +427,6 @@ function main() {
 	process.stdout.write(`${JSON.stringify(adapter.format(worst))}\n`);
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+	main();
+}

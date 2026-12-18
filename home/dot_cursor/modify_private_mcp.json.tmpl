@@ -44,8 +44,12 @@ def merge_server(existing: object, shared: dict[str, str], name: str) -> dict[st
         headers = server.get("headers")
         headers = dict(headers) if isinstance(headers, dict) else {}
         headers = {key: value for key, value in headers.items() if key.lower() != "authorization"}
-        headers["Authorization"] = "Bearer " + bearer_token(name)
-        server["headers"] = headers
+        if shared.get("auth") != "none":
+            headers["Authorization"] = "Bearer " + bearer_token(name)
+        if headers:
+            server["headers"] = headers
+        else:
+            server.pop("headers", None)
     return server
 
 

@@ -41,12 +41,13 @@ for name, shared in SHARED_SERVERS.items():
     else:
         server: dict[str, Any] = {
             "url": shared["url"],
-            "headers": {
+        }
+        if shared.get("auth") != "none":
+            server["headers"] = {
                 "Authorization": "!echo Bearer $(/bin/cat "
                 + shlex.quote({{ .chezmoi.homeDir | quote }} + "/.config/taihu.txt")
                 + ")",
-            },
-        }
+            }
         if name == "tapd_mcp_http":
             server["timeout"] = 20
         elif name == "gongfeng":

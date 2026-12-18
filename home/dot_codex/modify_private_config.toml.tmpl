@@ -143,8 +143,9 @@ def managed_fields(name: str, shared: dict[str, object]) -> dict[str, object]:
     else:
         fields = {
             "url": str(shared["url"]),
-            "http_headers": {"Authorization": "Bearer " + bearer_token(name)},
         }
+        if shared.get("auth") != "none":
+            fields["http_headers"] = {"Authorization": "Bearer " + bearer_token(name)}
     if isinstance(shared.get("codex_enabled_tools"), list):
         fields["enabled_tools"] = shared["codex_enabled_tools"]
     if isinstance(shared.get("codex_disabled_tools"), list):

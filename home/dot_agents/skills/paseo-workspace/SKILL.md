@@ -1,6 +1,6 @@
 ---
 name: paseo-workspace
-description: Maintain the local Paseo workspace, custom Paseo plugins, and the personal `tlipoca9/paseo` fork. Read before developing/verifying local Paseo plugins, checking upstream vs fork Paseo behavior, or building/signing the local macOS Paseo desktop app.
+description: Maintain local Paseo workspace, custom plugins, and personal tlipoca9/paseo fork. Read before developing/verifying local plugins, comparing upstream vs fork Paseo behavior, or building/signing the local macOS Paseo desktop app.
 ---
 
 # Paseo Workspace

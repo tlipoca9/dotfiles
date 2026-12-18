@@ -210,7 +210,7 @@ test("Cursor MCP modifier registers ags-query, removes legacy zhiyan-log, and pr
 		{
 			name: "darwin migration removes zhiyan-log, prunes antigravity-only servers, migrates legacy tapd, and preserves custom servers",
 			os: "darwin",
-			expectPeekaboo: false,
+			expectPeekaboo: true,
 			expectLegacyTapdMigrated: true,
 			input: {
 				extraSetting: true,
@@ -250,7 +250,7 @@ test("Cursor MCP modifier registers ags-query, removes legacy zhiyan-log, and pr
 		{
 			name: "empty config bootstraps managed servers cleanly",
 			os: "darwin",
-			expectPeekaboo: false,
+			expectPeekaboo: true,
 			input: {},
 		},
 	];
@@ -277,13 +277,14 @@ test("Cursor MCP modifier registers ags-query, removes legacy zhiyan-log, and pr
 
 			assert.equal("zhiyan-log" in servers, false, "legacy zhiyan-log must be removed");
 			assert.equal("firecrawl" in servers, false, "antigravity-only firecrawl must be removed from Cursor");
-			assert.equal("peekaboo" in servers, false, "antigravity-only peekaboo must be removed from Cursor");
 			assert.equal(servers["ags-query"]?.command, `${MOCK_HOME}/.local/bin/ags-query`);
 			assert.equal("url" in (servers["ags-query"] ?? {}), false);
 			assert.equal("headers" in (servers["ags-query"] ?? {}), false);
 			assert.equal(servers.iWiki?.url, "https://prod.mcp.it.woa.com/app_iwiki_mcp/mcp3");
 			assert.equal(servers.tapd_mcp_http?.url, "https://mcpgw.knot.woa.com/tapd/");
 			assert.equal(servers.gongfeng?.url, "https://mcpgw.knot.woa.com/gongfeng");
+			assert.equal(servers.getoutline?.url, "https://ags-docs.woa.com/mcp");
+			assert.equal("headers" in (servers.getoutline ?? {}), false);
 
 			if (tc.expectPeekaboo) {
 				assert.equal(servers.peekaboo?.command, `${MOCK_HOME}/.local/bin/peekaboo-mcp`);
@@ -655,7 +656,13 @@ test("Codex TOML modifier registers ags-query, removes legacy zhiyan-log tables/
 
 			assert.equal("zhiyan-log" in servers, false, "legacy zhiyan-log must be removed");
 			assert.equal("firecrawl" in servers, false, "antigravity-only firecrawl must be removed from Codex");
-			assert.equal("peekaboo" in servers, false, "antigravity-only peekaboo must be removed from Codex");
+			if (tc.os === "darwin") {
+				assert.equal(servers.peekaboo?.command, `${MOCK_HOME}/.local/bin/peekaboo-mcp`);
+			} else {
+				assert.equal("peekaboo" in servers, false, "darwin-only peekaboo must be omitted on Linux");
+			}
+			assert.equal(servers.getoutline?.url, "https://ags-docs.woa.com/mcp");
+			assert.equal("http_headers" in (servers.getoutline ?? {}), false);
 			assert.equal(servers["ags-query"]?.command, `${MOCK_HOME}/.local/bin/ags-query`);
 			assert.equal(servers["ags-query"]?.startup_timeout_sec, 120);
 			assert.equal(servers["ags-query"]?.tool_timeout_sec, 600);

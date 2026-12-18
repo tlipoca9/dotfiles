@@ -283,3 +283,30 @@ test("Guard fails open on empty input, malformed JSON, unknown mode, or non-shel
 		{ decision: "allow" },
 	);
 });
+
+test("Cursor PreToolUse handles deny, ask, allow, and non-shell tools", () => {
+	const cursorShell = (command: string) => ({
+		hook_event_name: "preToolUse",
+		tool_name: "Shell",
+		tool_input: { command },
+	});
+
+	const denied = runGuard("cursor", cursorShell("git reset --hard")).stdout;
+	assert.equal(denied.permission, "deny");
+	assert.equal(typeof denied.user_message, "string");
+	assert.equal(typeof denied.agent_message, "string");
+
+	const asked = runGuard("cursor", cursorShell("git push --force origin main")).stdout;
+	assert.equal(asked.permission, "ask");
+
+	assert.deepEqual(runGuard("cursor", cursorShell("git status")).stdout, {});
+	assert.deepEqual(
+		runGuard("cursor", {
+			hook_event_name: "preToolUse",
+			tool_name: "Read",
+			tool_input: { command: "git reset --hard" },
+		}).stdout,
+		{},
+	);
+	assert.deepEqual(runGuard("cursor", "").stdout, {});
+});
