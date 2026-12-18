@@ -36,61 +36,66 @@ for name, shared in SHARED_SERVERS.items():
     if "command" in shared:
         MANAGED_SERVERS[name] = {
             "command": {{ .chezmoi.homeDir | quote }} + "/" + shared["command"],
-            "lifecycle": "lazy",
-            "requestTimeoutMs": 600_000,
+            "timeout": 600,
         }
     else:
-        server = {
+        server: dict[str, Any] = {
             "url": shared["url"],
-            "auth": "bearer",
-            "bearerToken": "!/bin/cat " + shlex.quote({{ .chezmoi.homeDir | quote }} + "/.config/taihu.txt"),
+            "headers": {
+                "Authorization": "!echo Bearer $(/bin/cat "
+                + shlex.quote({{ .chezmoi.homeDir | quote }} + "/.config/taihu.txt")
+                + ")",
+            },
         }
         if name == "tapd_mcp_http":
-            server["httpTransport"] = "streamable-http"
-            server["requestTimeoutMs"] = 20_000
+            server["timeout"] = 20
         elif name == "gongfeng":
-            server["requestTimeoutMs"] = 60_000
+            server["timeout"] = 60
         MANAGED_SERVERS[name] = server
 
 
 def merge_server(existing: object, managed: dict[str, Any]) -> dict[str, Any]:
     server = dict(existing) if isinstance(existing, dict) else {}
 
+    # Strip legacy pi-mcp-adapter fields so Pi's native MCP loader accepts the config.
+    for key in (
+        "auth",
+        "bearerToken",
+        "bearerTokenEnv",
+        "bearerTokenStore",
+        "httpTransport",
+        "requestTimeoutMs",
+        "lifecycle",
+        "transportType",
+        "socket",
+        "requestHeadersCommand",
+    ):
+        server.pop(key, None)
+
     if "command" in managed:
-        for key in (
-            "url",
-            "socket",
-            "httpTransport",
-            "headers",
-            "requestHeadersCommand",
-            "auth",
-            "oauth",
-            "env",
-        ):
+        for key in ("url", "headers", "oauth", "env"):
             server.pop(key, None)
-    elif "url" in managed:
-        for key in ("command", "args", "cwd", "socket", "env", "oauth", "requestHeadersCommand"):
-            server.pop(key, None)
+        server.update(managed)
+        return server
 
-    headers = server.get("headers")
-    if isinstance(headers, dict):
-        safe_headers = {
-            key: value
-            for key, value in headers.items()
-            if key.lower() != "authorization"
-        }
-        if safe_headers:
-            server["headers"] = safe_headers
-        else:
-            server.pop("headers", None)
+    for key in ("command", "args", "cwd", "env", "oauth"):
+        server.pop(key, None)
 
-    # Use the age-managed token file for every shared remote server.
-    if "bearerToken" not in managed:
-        server.pop("bearerToken", None)
-    server.pop("bearerTokenEnv", None)
-    server.pop("bearerTokenStore", None)
-    server.pop("transportType", None)
+    existing_headers = server.get("headers")
+    merged_headers: dict[str, Any] = {}
+    if isinstance(existing_headers, dict):
+        for key, value in existing_headers.items():
+            if key.lower() != "authorization":
+                merged_headers[key] = value
+    managed_headers = managed.get("headers")
+    if isinstance(managed_headers, dict):
+        merged_headers.update(managed_headers)
+
     server.update(managed)
+    if merged_headers:
+        server["headers"] = merged_headers
+    else:
+        server.pop("headers", None)
     return server
 
 

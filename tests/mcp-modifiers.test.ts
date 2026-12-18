@@ -393,16 +393,18 @@ test("Pi MCP modifier registers ags-query, removes legacy zhiyan-log, and preser
 
 			assert.deepEqual(servers["ags-query"], {
 				command: `${MOCK_HOME}/.local/bin/ags-query`,
-				lifecycle: "lazy",
-				requestTimeoutMs: 600_000,
+				timeout: 600,
 			});
-			assert.equal(servers.tapd_mcp_http?.httpTransport, "streamable-http");
-			assert.equal(servers.tapd_mcp_http?.requestTimeoutMs, 20_000);
-			assert.equal(servers.gongfeng?.requestTimeoutMs, 60_000);
-			assert.equal(
-				servers.iWiki?.bearerToken,
-				`!/bin/cat ${MOCK_HOME}/.config/taihu.txt`,
-			);
+			assert.equal(servers.tapd_mcp_http?.timeout, 20);
+			assert.equal(servers.tapd_mcp_http?.httpTransport, undefined);
+			assert.equal(servers.tapd_mcp_http?.requestTimeoutMs, undefined);
+			assert.equal(servers.tapd_mcp_http?.auth, undefined);
+			assert.equal(servers.gongfeng?.timeout, 60);
+			assert.deepEqual(servers.iWiki?.headers, {
+				Authorization: `!echo Bearer $(/bin/cat ${MOCK_HOME}/.config/taihu.txt)`,
+			});
+			assert.equal(servers.iWiki?.bearerToken, undefined);
+			assert.equal(servers.iWiki?.auth, undefined);
 
 			if (tc.expectPeekaboo) {
 				assert.equal(servers.peekaboo?.command, `${MOCK_HOME}/.local/bin/peekaboo-mcp`);

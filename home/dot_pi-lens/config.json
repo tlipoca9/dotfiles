@@ -1,0 +1,27 @@
+{
+  "startup": {
+    "mode": "quick",
+    "scans": {
+      "enabled": false
+    }
+  },
+  "contextInjection": {
+    "enabled": false,
+    "requirePreExistingFixes": false
+  },
+  "format": {
+    "enabled": false
+  },
+  "autofix": {
+    "enabled": false
+  },
+  "tests": {
+    "enabled": false
+  },
+  "widget": {
+    "visible": false
+  },
+  "ui": {
+    "hideLspStatus": true
+  }
+}

@@ -10,33 +10,34 @@ const theme = JSON.parse(
 	),
 ) as { name: string; colors: Record<string, string> };
 
-test("renders the managed Pi appearance and notification settings", () => {
+test("renders the managed Pi appearance settings and clears removed plugin keys", () => {
 	const settingsTemplate = new URL(
 		"../home/dot_pi/private_agent/modify_settings.json.tmpl",
 		import.meta.url,
 	);
 	const result = spawnSync("python3", [settingsTemplate.pathname], {
 		encoding: "utf8",
-		input: "{}\n",
+		input: JSON.stringify({
+			subagents: { defaultThinking: "medium" },
+			"observational-memory": { showWorkerNotifications: false },
+			extensionChangelogVersions: { old: "1.0.0" },
+		}),
 	});
 
 	assert.equal(result.status, 0, result.stderr);
 	const settings = JSON.parse(result.stdout) as {
 		theme?: string;
-		subagents?: {
-			defaultThinking?: string;
-		};
-		"observational-memory"?: {
-			passive?: boolean;
-			showWorkerNotifications?: boolean;
-		};
+		packages?: string[];
+		subagents?: unknown;
+		"observational-memory"?: unknown;
+		extensionChangelogVersions?: unknown;
 	};
 	assert.equal(settings.theme, theme.name);
 	assert.equal(theme.colors.thinkingHigh, "focus");
-	assert.equal(settings.subagents?.defaultThinking, "medium");
-	assert.equal(
-		settings["observational-memory"]?.showWorkerNotifications,
-		false,
-	);
-	assert.equal(settings["observational-memory"]?.passive, undefined);
+	assert.deepEqual(settings.packages, [
+		"npm:pi-lens@4.6.2",
+	]);
+	assert.equal(settings.subagents, undefined);
+	assert.equal(settings["observational-memory"], undefined);
+	assert.equal(settings.extensionChangelogVersions, undefined);
 });
