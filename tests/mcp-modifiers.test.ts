@@ -168,6 +168,13 @@ test("Antigravity MCP modifier registers ags-query, removes legacy zhiyan-log, a
 			assert.equal(servers["ags-query"]?.command, `${MOCK_HOME}/.local/bin/ags-query`);
 			assert.equal("url" in (servers["ags-query"] ?? {}), false, "stale url must be stripped");
 			assert.equal("headers" in (servers["ags-query"] ?? {}), false, "stale headers must be stripped");
+			assert.equal(servers.toolbox?.command, `${MOCK_HOME}/.local/bin/toolbox-mcp`);
+			assert.deepEqual(servers.toolbox?.tools, {
+				fast_search: { eager: true },
+				fast_outline: { eager: true },
+				data_query: { eager: true },
+				shell_batch: { eager: true },
+			});
 			assert.equal(servers.firecrawl?.command, `${MOCK_HOME}/.local/bin/firecrawl-mcp`);
 			assert.equal(servers.iWiki?.url, "https://prod.mcp.it.woa.com/app_iwiki_mcp/mcp3");
 			assert.equal(servers.tapd_mcp_http?.url, "https://mcpgw.knot.woa.com/tapd/");
@@ -280,6 +287,7 @@ test("Cursor MCP modifier registers ags-query, removes legacy zhiyan-log, and pr
 			assert.equal(servers["ags-query"]?.command, `${MOCK_HOME}/.local/bin/ags-query`);
 			assert.equal("url" in (servers["ags-query"] ?? {}), false);
 			assert.equal("headers" in (servers["ags-query"] ?? {}), false);
+			assert.equal(servers.toolbox?.command, `${MOCK_HOME}/.local/bin/toolbox-mcp`);
 			assert.equal(servers.iWiki?.url, "https://prod.mcp.it.woa.com/app_iwiki_mcp/mcp3");
 			assert.equal(servers.tapd_mcp_http?.url, "https://mcpgw.knot.woa.com/tapd/");
 			assert.equal(servers.gongfeng?.url, "https://mcpgw.knot.woa.com/gongfeng");
@@ -396,6 +404,10 @@ test("Pi MCP modifier registers ags-query, removes legacy zhiyan-log, and preser
 
 			assert.deepEqual(servers["ags-query"], {
 				command: `${MOCK_HOME}/.local/bin/ags-query`,
+				timeout: 600,
+			});
+			assert.deepEqual(servers.toolbox, {
+				command: `${MOCK_HOME}/.local/bin/toolbox-mcp`,
 				timeout: 600,
 			});
 			assert.equal(servers.tapd_mcp_http?.timeout, 20);
@@ -674,6 +686,9 @@ test("Codex TOML modifier registers ags-query, removes legacy zhiyan-log tables/
 			assert.equal(servers["ags-query"]?.tool_timeout_sec, 600);
 			assert.equal("url" in (servers["ags-query"] ?? {}), false);
 			assert.equal("http_headers" in (servers["ags-query"] ?? {}), false);
+			assert.equal(servers.toolbox?.command, `${MOCK_HOME}/.local/bin/toolbox-mcp`);
+			assert.equal(servers.toolbox?.startup_timeout_sec, 120);
+			assert.equal(servers.toolbox?.tool_timeout_sec, 600);
 			assert.equal(servers.iWiki?.url, "https://prod.mcp.it.woa.com/app_iwiki_mcp/mcp3");
 			assert.equal(Array.isArray(servers.iWiki?.enabled_tools), true);
 			assert.equal(
@@ -741,6 +756,17 @@ test("chezmoiignore allows ags-query runtime and encrypted token on Linux and ma
 		".local/lib/ags-query/sql-gate.mjs",
 		".local/lib/ags-query/transport.mjs",
 		".local/lib/ags-query/zhiyan.mjs",
+		".local/bin/toolbox-mcp",
+		".local/lib/toolbox-mcp",
+		".local/lib/toolbox-mcp/main.mjs",
+		".local/lib/toolbox-mcp/mcp.mjs",
+		".local/lib/toolbox-mcp/search.mjs",
+		".local/lib/toolbox-mcp/outline.mjs",
+		".local/lib/toolbox-mcp/shell-batch.mjs",
+		".local/lib/toolbox-mcp/data-query/engine.mjs",
+		".local/lib/toolbox-mcp/data-query/format.mjs",
+		".local/lib/toolbox-mcp/data-query/sources.mjs",
+		".local/lib/toolbox-mcp/data-query/sql-guard.mjs",
 	];
 
 	for (const os of ["linux", "darwin"] as const) {
@@ -774,6 +800,9 @@ test("chezmoiignore allows ags-query runtime and encrypted token on Linux and ma
 			"!.local/lib",
 			"!.local/lib/ags-query",
 			"!.local/lib/ags-query/**",
+			"!.local/bin/toolbox-mcp",
+			"!.local/lib/toolbox-mcp",
+			"!.local/lib/toolbox-mcp/**",
 		]) {
 			assert.equal(lines.has(rule), true, `Missing Linux .chezmoiignore rule: ${rule}`);
 		}

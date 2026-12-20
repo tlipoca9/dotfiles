@@ -71,3 +71,12 @@ codex_enabled_tools = [
 
 [mcp.shared.ags-query]
 command = ".local/bin/ags-query"
+
+[mcp.shared.toolbox]
+command = ".local/bin/toolbox-mcp"
+antigravity_eager_tools = [
+  "fast_search",
+  "fast_outline",
+  "data_query",
+  "shell_batch",
+]

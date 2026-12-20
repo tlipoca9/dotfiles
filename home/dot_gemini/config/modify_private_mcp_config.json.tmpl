@@ -34,12 +34,12 @@ def bearer_token(name: str, token_file: str = ".config/taihu.txt") -> str:
     return token
 
 
-def merge_server(existing: object, shared: dict[str, str], name: str) -> dict[str, object]:
+def merge_server(existing: object, shared: dict[str, object], name: str) -> dict[str, object]:
     server = dict(existing) if isinstance(existing, dict) else {}
     if "command" in shared:
         for key in ("url", "serverUrl", "headers", "auth", "type", "env", "args", "cwd", "variables"):
             server.pop(key, None)
-        server["command"] = str(pathlib.Path.home() / shared["command"])
+        server["command"] = str(pathlib.Path.home() / str(shared["command"]))
     else:
         for key in (
             "command",
@@ -55,7 +55,7 @@ def merge_server(existing: object, shared: dict[str, str], name: str) -> dict[st
             "variables",
         ):
             server.pop(key, None)
-        server["url"] = shared["url"]
+        server["url"] = str(shared["url"])
         headers = server.get("headers")
         headers = dict(headers) if isinstance(headers, dict) else {}
         headers = {key: value for key, value in headers.items() if key.lower() != "authorization"}
@@ -66,6 +66,19 @@ def merge_server(existing: object, shared: dict[str, str], name: str) -> dict[st
             server["headers"] = headers
         else:
             server.pop("headers", None)
+
+    eager_tools = shared.get("antigravity_eager_tools")
+    if isinstance(eager_tools, list) and eager_tools:
+        existing_tools = server.get("tools")
+        tools_map = dict(existing_tools) if isinstance(existing_tools, dict) else {}
+        for tool_name in eager_tools:
+            if not isinstance(tool_name, str) or not tool_name:
+                continue
+            existing_entry = tools_map.get(tool_name)
+            entry = dict(existing_entry) if isinstance(existing_entry, dict) else {}
+            entry["eager"] = True
+            tools_map[tool_name] = entry
+        server["tools"] = tools_map
     return server
 
 

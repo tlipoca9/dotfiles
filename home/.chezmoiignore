@@ -37,11 +37,14 @@
 !.local/bin/ags-query
 !.local/bin/firecrawl-mcp
 !.local/bin/session-query
+!.local/bin/toolbox-mcp
 !.local/lib
 !.local/lib/ags-query
 !.local/lib/ags-query/**
 !.local/lib/session-query
 !.local/lib/session-query/**
+!.local/lib/toolbox-mcp
+!.local/lib/toolbox-mcp/**
 !.ssh
 !.ssh/id_ed25519
 !.ssh/id_ed25519.pub
