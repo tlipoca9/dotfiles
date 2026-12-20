@@ -136,19 +136,20 @@ def check(name: str, text: str, base_dir: Path | None, anchor_cache: dict[Path, 
             continue
 
         stripped = line.strip()
+        clean = strip_inline_code(line)
 
         # 2. Markdown table column consistency
         if in_table_cols is not None:
-            if not stripped or HEADING.match(line) or not has_unescaped_pipe(line):
+            if not stripped or HEADING.match(line) or not has_unescaped_pipe(clean):
                 in_table_cols = None
             else:
-                cols = count_table_cols(line)
+                cols = count_table_cols(clean)
                 if cols != in_table_cols:
                     print(f"{name}:{lineno}: malformed-table: expected {in_table_cols} columns, got {cols}")
                     errors += 1
-        elif idx + 1 < len(lines) and has_unescaped_pipe(line) and is_table_sep(lines[idx + 1]):
+        elif idx + 1 < len(lines) and has_unescaped_pipe(clean) and is_table_sep(lines[idx + 1]):
             sep_cols = count_table_cols(lines[idx + 1])
-            hdr_cols = count_table_cols(line)
+            hdr_cols = count_table_cols(clean)
             if hdr_cols != sep_cols:
                 print(f"{name}:{lineno}: malformed-table: header has {hdr_cols} columns, separator has {sep_cols}")
                 errors += 1
@@ -157,8 +158,6 @@ def check(name: str, text: str, base_dir: Path | None, anchor_cache: dict[Path, 
         # Skip separator row itself from further checks
         if in_table_cols is not None and is_table_sep(line):
             continue
-
-        clean = strip_inline_code(line)
 
         # 3. Local links, images, and heading anchors
         for lm in MD_LINK.finditer(clean):

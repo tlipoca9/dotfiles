@@ -1,25 +1,13 @@
-# AGENTS.md
+# dotfiles
 
-## Agent skills
+Chezmoi-managed home-directory configuration (`home/` is `.chezmoiroot`; `tests/` and `scripts/` stay repo-only).
 
-### Issue tracker
-
-Issues and specs live as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-The five default triage roles, each label string equal to its name. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Read the `guide-dotfiles` skill before editing managed targets, encrypted `.age` files, skills, hooks, or MCP configs.
 
 ## Verification
 
-Run the standalone test suite (zero external Pi runtime packages required):
+Run the repository check suite (all `tests/*.test.ts` + Markdown gate on skills/standards):
 
 ```sh
-node --test tests/agent-config-contracts.test.ts tests/command-guard.test.ts tests/mcp-modifiers.test.ts tests/ags-query-*.test.ts tests/session-query-*.test.ts tests/dashboard-session-actions.test.ts tests/pi-subagents-config.test.ts tests/pi-theme-settings.test.ts tests/session-browser-core.test.ts tests/tlipoca9-goal-status.test.ts
+./scripts/check.sh
 ```
-
-The four Pi-extension tests (`dashboard-input`, `tlipoca9-context-hook`, `tlipoca9-pi-tools`, `tool-call-visibility`) require Pi's runtime packages on `NODE_PATH`.

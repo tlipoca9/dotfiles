@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -12,11 +13,65 @@ const MOCK_HOME = "/mock/home";
 type TargetOs = "darwin" | "linux";
 
 const BUDGETS = {
-	globalAgentsMaxLines: 60,
-	globalAgentsMaxChars: 2_600,
+	globalAgentsMaxLines: 25,
+	globalAgentsMaxChars: 1_200,
 	autoSkillDescMaxChars: 240,
 	manualSkillDescMaxChars: 120,
 } as const;
+
+function walkMarkdownFiles(rootDir: string): string[] {
+	const files: string[] = [];
+	const visit = (dir: string) => {
+		for (const entry of readdirSync(dir, { withFileTypes: true })) {
+			const full = path.join(dir, entry.name);
+			if (entry.isDirectory()) {
+				visit(full);
+			} else if (entry.isFile() && entry.name.endsWith(".md")) {
+				files.push(full);
+			}
+		}
+	};
+	if (existsSync(rootDir)) visit(rootDir);
+	return files.sort();
+}
+
+function collectSelfAuthoredSkillMarkdownFiles(): string[] {
+	const skillsRoot = path.join(HOME_DIR, "dot_agents/skills");
+	const externalTomlPath = path.join(skillsRoot, ".chezmoiexternal.toml");
+	const externalSkills = new Set<string>();
+	if (existsSync(externalTomlPath)) {
+		const raw = readFileSync(externalTomlPath, "utf8");
+		for (const m of raw.matchAll(/^\[["']([^"']+)["']\]/gm)) {
+			externalSkills.add(m[1]);
+		}
+	}
+
+	const files: string[] = [];
+	for (const entry of readdirSync(skillsRoot, { withFileTypes: true })) {
+		if (!entry.isDirectory() || externalSkills.has(entry.name)) continue;
+		const skillDir = path.join(skillsRoot, entry.name);
+		const skillMd = path.join(skillDir, "SKILL.md");
+		if (existsSync(skillMd)) files.push(skillMd);
+
+		const sourcesPath = path.join(skillDir, "sources.json");
+		const refsDir = path.join(skillDir, "references");
+		if (!existsSync(refsDir)) continue;
+		if (!existsSync(sourcesPath)) {
+			files.push(...walkMarkdownFiles(refsDir));
+			continue;
+		}
+		const sources = JSON.parse(readFileSync(sourcesPath, "utf8")) as {
+			local?: string[] | Record<string, unknown>;
+		};
+		const localNames = Array.isArray(sources.local)
+			? sources.local
+			: Object.keys(sources.local ?? {});
+		for (const localName of localNames) {
+			files.push(...walkMarkdownFiles(path.join(refsDir, localName)));
+		}
+	}
+	return files.sort();
+}
 
 function renderTemplate(relPath: string, os: TargetOs = "darwin"): string {
 	const templateBytes = readFileSync(path.join(REPO_ROOT, relPath));
@@ -353,4 +408,137 @@ test("README home/.chezmoi* paths and command guard reference match the reposito
 		);
 	}
 	assert.match(readme, /command-guard\.mjs/);
+});
+
+test("Shell-executing toolbox MCP tools stay wired to Antigravity hooks and command-guard", () => {
+	const mcpToml = readFileSync(path.join(HOME_DIR, ".chezmoidata/mcp.toml"), "utf8");
+	assert.match(mcpToml, /\[mcp\.shared\.toolbox\]/);
+	assert.match(mcpToml, /"shell_batch"/);
+
+	const agyHooks = JSON.parse(
+		renderTemplate("home/dot_gemini/config/hooks.json.tmpl", "darwin"),
+	) as Record<string, { PreToolUse?: Array<{ matcher?: string }> }>;
+	const matcher = agyHooks["dotfiles-command-guard"]?.PreToolUse?.[0]?.matcher ?? "";
+	const matcherRe = new RegExp(matcher);
+	assert.equal(matcherRe.test("run_command"), true, "command-guard matcher must cover run_command");
+	assert.equal(
+		matcherRe.test("mcp_toolbox_shell_batch"),
+		true,
+		"command-guard matcher must cover mcp_toolbox_shell_batch",
+	);
+
+	const guardScript = path.join(HOME_DIR, "dot_agents/scripts/executable_command-guard.mjs");
+	const res = spawnSync("node", [guardScript, "agy"], {
+		input: JSON.stringify({
+			toolCall: {
+				name: "mcp_toolbox_shell_batch",
+				args: { commands: [{ command: "git reset --hard HEAD~1" }] },
+			},
+		}),
+		encoding: "utf8",
+	});
+	assert.equal(res.status, 0, res.stderr);
+	const out = JSON.parse(res.stdout) as { decision?: string };
+	assert.equal(out.decision, "deny", "command-guard must block destructive git via mcp_toolbox_shell_batch");
+});
+
+test("Retired tool and skill names stay absent from managed configs, skills, and repo docs", () => {
+	const retiredPatterns: Array<{ label: string; re: RegExp }> = [
+		{ label: "mcp_agy-fast", re: /\bmcp_agy-fast\b/ },
+		{ label: "agy-fast", re: /\bagy-fast\b/ },
+		{ label: "skill-retro", re: /\bskill-retro\b/ },
+		{ label: "deliverable-convergence", re: /\bdeliverable-convergence\b/ },
+		{ label: "dataq", re: /\bdataq\b/ },
+		{ label: "docs/agents/issue-tracker", re: /docs\/agents\/issue-tracker/ },
+		{ label: "GLOSSARY.md", re: /\bGLOSSARY\.md\b/ },
+	];
+
+	const filesToScan = [
+		path.join(REPO_ROOT, "AGENTS.md"),
+		path.join(REPO_ROOT, "README.md"),
+		path.join(HOME_DIR, "dot_gemini/config/hooks.json.tmpl"),
+		path.join(HOME_DIR, "dot_agents/scripts/executable_command-guard.mjs"),
+		...collectSelfAuthoredSkillMarkdownFiles(),
+		...walkMarkdownFiles(path.join(HOME_DIR, "dot_agents/standards")),
+	];
+
+	for (const file of filesToScan) {
+		const text = readFileSync(file, "utf8");
+		const rel = path.relative(REPO_ROOT, file);
+		for (const { label, re } of retiredPatterns) {
+			assert.doesNotMatch(text, re, `retired symbol "${label}" found in ${rel}`);
+		}
+	}
+});
+
+test("Vendor references resolve cleanly and executable_check.py enforces Markdown structure", () => {
+	const sources = JSON.parse(
+		readFileSync(path.join(HOME_DIR, "dot_agents/vendor/sources.json"), "utf8"),
+	) as { packs: Array<{ name: string }> };
+	const declaredPacks = new Set(sources.packs.map((p) => p.name));
+	const deployedVendorRoot = path.join(os.homedir(), ".agents/vendor");
+
+	const mdFiles = [
+		...collectSelfAuthoredSkillMarkdownFiles(),
+		...walkMarkdownFiles(path.join(HOME_DIR, "dot_agents/standards")),
+	];
+
+	let checkedRefs = 0;
+	for (const file of mdFiles) {
+		const text = readFileSync(file, "utf8");
+		const relFile = path.relative(REPO_ROOT, file);
+		for (const m of text.matchAll(/~\/\.agents\/vendor\/([A-Za-z0-9._/-]+)/g)) {
+			const relVendor = m[1].replace(/[.,);:`'"]+$/, "");
+			if (!relVendor.includes("/")) {
+				const topFile = path.join(HOME_DIR, "dot_agents/vendor", relVendor);
+				const execFile = path.join(HOME_DIR, "dot_agents/vendor", `executable_${relVendor}`);
+				assert.ok(
+					existsSync(topFile) || existsSync(execFile),
+					`${relFile} references missing top-level vendor file: ~/.agents/vendor/${relVendor}`,
+				);
+				checkedRefs++;
+				continue;
+			}
+			const pack = relVendor.split("/")[0];
+			assert.ok(
+				declaredPacks.has(pack),
+				`${relFile} references undeclared vendor pack "${pack}" (${relVendor})`,
+			);
+			checkedRefs++;
+			if (existsSync(path.join(deployedVendorRoot, pack))) {
+				assert.ok(
+					existsSync(path.join(deployedVendorRoot, relVendor)),
+					`${relFile} references missing vendor path: ~/.agents/vendor/${relVendor}`,
+				);
+			}
+		}
+	}
+	assert.ok(checkedRefs >= 30, `expected >=30 vendor references, got ${checkedRefs}`);
+
+	const checkScript = path.join(
+		HOME_DIR,
+		"dot_agents/skills/tlipoca9-write/scripts/executable_check.py",
+	);
+	const gateRes = spawnSync(
+		"uv",
+		["run", checkScript, path.join(REPO_ROOT, "AGENTS.md"), path.join(REPO_ROOT, "README.md"), ...mdFiles],
+		{ encoding: "utf8" },
+	);
+	assert.equal(gateRes.status, 0, `executable_check.py failed:\n${gateRes.stdout}${gateRes.stderr}`);
+
+	const inlinePipeOk = spawnSync("uv", ["run", checkScript, "-"], {
+		input: "| Key | Value |\n| --- | --- |\n| expr | `a|b|c` |\n",
+		encoding: "utf8",
+	});
+	assert.equal(
+		inlinePipeOk.status,
+		0,
+		`executable_check.py should allow pipes inside inline code:\n${inlinePipeOk.stdout}${inlinePipeOk.stderr}`,
+	);
+
+	const badTable = spawnSync("uv", ["run", checkScript, "-"], {
+		input: "| A | B |\n| --- | --- |\n| only-one |\n",
+		encoding: "utf8",
+	});
+	assert.equal(badTable.status, 1, "executable_check.py must fail on malformed table row");
 });
