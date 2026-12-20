@@ -17,6 +17,11 @@ manager = "homebrew"
 kind = "formula"
 check = { command = "chezmoi" }
 
+[darwin.packages.duckdb]
+manager = "homebrew"
+kind = "formula"
+check = { command = "duckdb" }
+
 [darwin.packages.node]
 manager = "homebrew"
 kind = "formula"
