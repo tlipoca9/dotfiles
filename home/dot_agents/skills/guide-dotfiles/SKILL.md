@@ -54,7 +54,7 @@ checkout.
 | `PreToolUse` command guard (`~/.agents/scripts/command-guard.mjs`) for Antigravity, Codex, Cursor, and Pi | `dot_agents/scripts/executable_command-guard.mjs`, wired in `dot_gemini/config/hooks.json.tmpl`, `dot_codex/hooks.json.tmpl`, `dot_cursor/hooks.json.tmpl`, and `dot_pi/private_agent/extensions/command-guard.ts` |
 | MCP servers for Antigravity, Cursor, Codex, and Pi | `.chezmoidata/mcp.toml`, merged into each client by `dot_gemini/config/modify_private_mcp_config.json.tmpl`, `dot_cursor/modify_private_mcp.json.tmpl`, `dot_codex/modify_private_config.toml.tmpl`, and `dot_pi/private_agent/modify_private_mcp.json.tmpl` |
 | MCP credentials | `dot_config/encrypted_private_taihu.txt.age`, `dot_config/private_firecrawl/encrypted_private_api-key.age`, `dot_config/private_ags-data-query/encrypted_private_token.age`, `dot_config/private_ags-data-query/encrypted_private_url.age` |
-| Pi settings, extensions, and themes | `dot_pi/private_agent/`; extension pins live in `modify_settings.json.tmpl` and are installed by `.chezmoiscripts/darwin/run_onchange_after_40-install-pi-extensions.sh.tmpl` |
+| Pi settings and extensions | `dot_pi/private_agent/`; extension pins live in `modify_settings.json.tmpl` and are installed by `.chezmoiscripts/darwin/run_onchange_after_40-install-pi-extensions.sh.tmpl` |
 | Agent CLIs and other packages | `.chezmoidata/darwin/packages.toml` |
 
 `modify_` templates merge their entries into the live file and preserve
