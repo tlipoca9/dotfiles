@@ -1,5 +1,5 @@
 ---
-name: tencentcloud-cam
+name: context-tencentcloud-cam
 description: Implement CAM and Tag integration for a Tencent Cloud YunAPI resource.
 ---
 
@@ -15,10 +15,10 @@ Treat custom Tags as the core feature and creator system Tag `qcs:tag:createdBy`
 
 ## Bundled references
 
-- [platform-contract.md](references/platform-contract.md) — normative language-independent contract (read before design or code).
-- [ap-chongqing.md](references/ap-chongqing.md) — Chongqing defaults (read when producing Chongqing configuration; allow explicit overrides).
-- [go-pseudocode.md](references/go-pseudocode.md) — Go implementation patterns (read for Go targets; adapt to repository conventions).
-- [testing.md](references/testing.md) — unit, component-contract, and acceptance matrix (read before writing or reviewing tests; mark unsupported Tag axes as N/A).
+- [platform-contract.md](references/platform-contract.md): normative language-independent contract (read before design or code).
+- [ap-chongqing.md](references/ap-chongqing.md): Chongqing defaults (read when producing Chongqing configuration; allow explicit overrides).
+- [go-pseudocode.md](references/go-pseudocode.md): Go implementation patterns (read for Go targets; adapt to repository conventions).
+- [testing.md](references/testing.md): unit, component-contract, and acceptance matrix (read before writing or reviewing tests; mark unsupported Tag axes as N/A).
 
 ## Workflow
 

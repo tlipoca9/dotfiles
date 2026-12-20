@@ -23,7 +23,7 @@ Common fields for `approval_strategy: "create"`:
 
 ## Linking and reusing one plan across regions and scripts
 
-A single approved 云盾变更计划 is not tied to one region or one script—create one wide-window (e.g. 24 h) plan covering the incident scope, then link every subsequent canary, batch backfill, restart, and rollback task to it:
+A single approved 云盾变更计划 is not tied to one region or one script. Create one wide-window (e.g. 24 h) plan covering the incident scope, then link every subsequent canary, batch backfill, restart, and rollback task to it:
 
 ```json
 {

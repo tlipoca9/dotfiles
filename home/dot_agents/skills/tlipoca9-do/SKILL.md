@@ -3,7 +3,7 @@ name: tlipoca9-do
 description: Implement agreed work at the right weight: TDD for small changes, spec and tickets for larger features.
 ---
 
-# `/tlipoca9-do` — Build Incrementally
+# `/tlipoca9-do`: Build incrementally
 
 1. **Align first (multi-turn is fine)**: Restate the goal, recommended weight (light vs. structured breakdown), references to load, and a concise Todo in your own words. Wait for approval.
 2. **Confirm planning/breakdown artifacts**: Whenever the flow produces a planning or work-splitting artifact (plan/spec, split strategy, ordered task list), pause for confirmation after each artifact before proceeding.
@@ -23,6 +23,6 @@ description: Implement agreed work at the right weight: TDD for small changes, s
 
 ## Rules
 
-- Match process weight to task size; keep each unit verifiable and surface clearly if new facts invalidate the plan.
+- Match process weight to task size; keep each unit verifiable and report clearly if new facts invalidate the plan.
 - Write workflow scratch artifacts (plans, specs, task lists, notes) under `~/.local/state/agent-scratch/<repo-path>/<task-slug>/` (`<repo-path>` relative to `$HOME`), keeping the repo clean unless explicitly asked to commit them.
-- Adapt any unsupported tool or model directive in vendored references to this harness's native capabilities.
+- Adapt any unsupported tool or model directive in vendored references to the active runtime's native tools.

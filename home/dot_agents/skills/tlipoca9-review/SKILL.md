@@ -3,9 +3,9 @@ name: tlipoca9-review
 description: Verify real behavior, check blast radius, trim redundant code and comments, and review or prepare a PR.
 ---
 
-# `/tlipoca9-review` — Verify, Trim & Ship-Check
+# `/tlipoca9-review`: Verify, trim, and ship-check
 
-1. **Align first (multi-turn is fine)**: Inspect the diff and context, then restate what you will verify and trim in your own words — listing references to load and any proposed dead-code or comment cleanup in the Todo. Wait for approval.
+1. **Align first (multi-turn is fine)**: Inspect the diff and context, then restate what you will verify and trim in your own words, listing references to load and any proposed dead-code or comment cleanup in the Todo. Wait for approval.
 2. **Execute to completion**: Once approved, run every verification, apply the mandatory convergence gate and approved cleanup/fixes, re-verify, and return with concrete runtime evidence and a clean diff summary.
 
 ## References (load only what applies)
@@ -22,5 +22,5 @@ description: Verify real behavior, check blast radius, trim redundant code and c
 ## Rules
 
 - Verify against the real artifact, never typechecks or mocks alone.
-- Write scratch review notes or verification harnesses under `~/.local/state/agent-scratch/<repo-path>/<task-slug>/` (`<repo-path>` relative to `$HOME`), keeping the repo clean.
-- Adapt any unsupported tool or model directive in vendored references to this harness's native capabilities.
+- Write scratch review notes or verification scripts under `~/.local/state/agent-scratch/<repo-path>/<task-slug>/` (`<repo-path>` relative to `$HOME`), keeping the repo clean.
+- Adapt any unsupported tool or model directive in vendored references to the active runtime's native tools.

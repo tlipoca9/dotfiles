@@ -1,5 +1,5 @@
 ---
-name: tencentcloud-coding-ci
+name: context-tencentcloud-coding-ci
 description: Author, review, and troubleshoot Tencent Cloud internal Zhiyan Coding-CI (QCI) pipelines and .coding-ci.yml files. Use for CIfile YAML, triggers, workers, runtime variables, artifacts, caches, and failed builds. Not for public CODING Jenkinsfiles, BlueKing pipelines, or Zhiyan application tracing.
 ---
 

@@ -50,7 +50,8 @@ checkout.
 | --- | --- |
 | `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md`, `~/.pi/agent/AGENTS.md`, `~/.gemini/config/rules/AGENTS.md` | `.chezmoitemplates/agents-md`, included by `dot_agents/AGENTS.md.tmpl`, `dot_codex/AGENTS.md.tmpl`, `dot_pi/private_agent/AGENTS.md.tmpl`, and `dot_gemini/config/rules/AGENTS.md.tmpl` |
 | `~/.agents/skills/`, shared by Antigravity, Cursor, Codex, and Pi | `dot_agents/skills/` (Antigravity loads it via `dot_gemini/config/skills.json.tmpl`) |
-| `PreToolUse` command guard (`~/.agents/scripts/command-guard.mjs`) for Antigravity and Codex | `dot_agents/scripts/executable_command-guard.mjs`, wired in `dot_gemini/config/hooks.json.tmpl` and `dot_codex/hooks.json.tmpl` |
+| Shared agent standards (`~/.agents/standards/`) and locked upstream packs (`~/.agents/vendor/`) | `dot_agents/standards/` and `dot_agents/vendor/` (synced on apply by `.chezmoiscripts/run_onchange_after_50-sync-agent-vendor.sh.tmpl`) |
+| `PreToolUse` command guard (`~/.agents/scripts/command-guard.mjs`) for Antigravity, Codex, Cursor, and Pi | `dot_agents/scripts/executable_command-guard.mjs`, wired in `dot_gemini/config/hooks.json.tmpl`, `dot_codex/hooks.json.tmpl`, `dot_cursor/hooks.json.tmpl`, and `dot_pi/private_agent/extensions/command-guard.ts` |
 | MCP servers for Antigravity, Cursor, Codex, and Pi | `.chezmoidata/mcp.toml`, merged into each client by `dot_gemini/config/modify_private_mcp_config.json.tmpl`, `dot_cursor/modify_private_mcp.json.tmpl`, `dot_codex/modify_private_config.toml.tmpl`, and `dot_pi/private_agent/modify_private_mcp.json.tmpl` |
 | MCP credentials | `dot_config/encrypted_private_taihu.txt.age`, `dot_config/private_firecrawl/encrypted_private_api-key.age`, `dot_config/private_ags-data-query/encrypted_private_token.age`, `dot_config/private_ags-data-query/encrypted_private_url.age` |
 | Pi settings, extensions, and themes | `dot_pi/private_agent/`; extension pins live in `modify_settings.json.tmpl` and are installed by `.chezmoiscripts/darwin/run_onchange_after_40-install-pi-extensions.sh.tmpl` |
@@ -60,10 +61,11 @@ checkout.
 entries they do not own. Edit the template, not the merged output.
 
 The `PreToolUse` command guard blocks repo-wide destructive git operations and
-blanket staging (`git add .`/`-A`/`-u`) in Antigravity and Codex, and handles
-`git push --force`/`-f` via `ask` on Antigravity and `deny` (advising
-`--force-with-lease`) on Codex. Cursor and Pi rely on the shared `AGENTS.md`
-rules and native approvals.
+blanket staging (`git add .`/`-A`/`-u`) in Antigravity (`run_command`,
+`mcp_toolbox_shell_batch`), Codex (`Bash`), Cursor (`Shell`/`Bash`), and Pi
+(`bash`), and handles `git push --force`/`-f` via interactive confirmation on
+Antigravity, Cursor, and interactive Pi, or `deny` (advising
+`--force-with-lease`) on Codex and headless Pi.
 
 Cursor has no global AGENTS.md loader. A Cursor User Rule, stored in the
 Cursor account rather than in the dotfiles, tells its agent to read
@@ -87,15 +89,12 @@ Cursor account rather than in the dotfiles, tells its agent to read
   the result back: delete `dot_agents/skills/<router>/` and
   `chezmoi add ~/.agents/skills/<router>`, so files removed upstream leave the
   source too.
-- Self-updating or encrypted skills (such as `context-agentruntime`, whose `scripts/sync.sh`
-  is stored in source as `scripts/encrypted_executable_sync.sh.age`) must run
-  their sync script from the deployed `~/.agents/skills/<name>/` directory,
-  never from the chezmoi source directory where encrypted filenames do not
-  match deployed names. If the script reports a self-update, run
-  `chezmoi diff ~/.agents/skills/<name>` first to inspect what changed and
-  ensure no concurrent source edits would be lost, then re-add only the changed
-  deployed files while preserving their encryption attributes
-  (`chezmoi add --encrypt` for encrypted targets; never leave plaintext copies
-  in source), followed by `chezmoi verify ~/.agents/skills/<name>`.
+- Encrypted skills with local helper scripts (such as `context-agentruntime`,
+  whose `scripts/sync.sh` is stored in source as
+  `scripts/encrypted_executable_sync.sh.age`) must run those scripts from the
+  deployed `~/.agents/skills/<name>/` directory, never from the chezmoi source
+  directory where encrypted filenames do not match deployed names. Edit
+  encrypted skill files via `chezmoi edit <target>` (or `chezmoi add --encrypt`
+  after editing the deployed file) and never leave plaintext copies in source.
 - Remove a skill by deleting both its source directory and its deployed
   directory. Chezmoi does not delete a target whose source has disappeared.

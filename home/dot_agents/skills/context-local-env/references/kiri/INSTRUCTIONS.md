@@ -66,8 +66,7 @@ export DOCKER_HOST="unix://$HOME/.kiri/run/docker.sock"
 Prefer command-scoped settings over editing global shell configuration. The
 local workflow does not depend on `/var/run/docker.sock` or Docker Desktop.
 Testcontainers discovers Kiri automatically via `~/.testcontainers.properties`
-(`docker.host=unix:///Users/tlipoca9/.kiri/run/docker.sock`), written by
-`kiri setup`.
+(`docker.host=unix://$HOME/.kiri/run/docker.sock`, expanded by `kiri setup`).
 
 ## Builds, networking, and caveats
 
@@ -82,7 +81,7 @@ Testcontainers discovers Kiri automatically via `~/.testcontainers.properties`
 - **Local domains**: `*.kiri.localhost` resolves without extra setup;
   `*.kiri.local` requires `kiri setup --domains` (sudo).
 - **VPN / Tailscale / ICMP**: Under macOS VPNs or network extensions, container
-  ICMP (`ping`) may fail while TCP and DNS work — use TCP or HTTP probes for
+  ICMP (`ping`) may fail while TCP and DNS work; use TCP or HTTP probes for
   reachability checks. Switching Tailscale on/off can drop host routes to the
   VM until the VM/daemon restarts.
 

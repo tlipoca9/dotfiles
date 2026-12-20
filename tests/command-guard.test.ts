@@ -127,41 +127,41 @@ test("Codex PreToolUse denies destructive git and blanket staging with wire cont
 	}
 });
 
-function agyRunChecks(commands: Array<{ name?: string; command: string }>) {
+function agyShellBatch(commands: Array<{ label?: string; command: string }>) {
 	return {
 		hookEventName: "PreToolUse",
 		toolCall: {
 			id: "toolu_02",
-			name: "mcp_agy-fast_fast_run_checks",
+			name: "mcp_toolbox_shell_batch",
 			args: { commands },
 		},
 	};
 }
 
-test("Antigravity run_checks inspects every command and prioritizes deny over ask", () => {
+test("Antigravity shell_batch inspects every command and prioritizes deny over ask", () => {
 	const safe = runGuard(
 		"agy",
-		agyRunChecks([
-			{ name: "status", command: "git status" },
-			{ name: "diff", command: "git diff --stat" },
+		agyShellBatch([
+			{ label: "status", command: "git status" },
+			{ label: "diff", command: "git diff --stat" },
 		]),
 	);
 	assert.deepEqual(safe.stdout, { decision: "allow" });
 
 	const askOnly = runGuard(
 		"agy",
-		agyRunChecks([
-			{ name: "status", command: "git status" },
-			{ name: "push", command: "git push --force origin feat" },
+		agyShellBatch([
+			{ label: "status", command: "git status" },
+			{ label: "push", command: "git push --force origin feat" },
 		]),
 	);
 	assert.equal(askOnly.stdout.decision, "ask");
 
 	const mixed = runGuard(
 		"agy",
-		agyRunChecks([
-			{ name: "push", command: "git push -f origin feat" },
-			{ name: "clean", command: "git clean -fd" },
+		agyShellBatch([
+			{ label: "push", command: "git push -f origin feat" },
+			{ label: "clean", command: "git clean -fd" },
 		]),
 	);
 	assert.equal(mixed.stdout.decision, "deny");

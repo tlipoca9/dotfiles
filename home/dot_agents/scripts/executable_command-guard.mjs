@@ -336,7 +336,7 @@ const HARNESS_ADAPTERS = {
 			if (toolCall.name === "run_command" && typeof args.CommandLine === "string") {
 				return [args.CommandLine];
 			}
-			if (toolCall.name === "mcp_agy-fast_fast_run_checks" && Array.isArray(args.commands)) {
+			if (toolCall.name === "mcp_toolbox_shell_batch" && Array.isArray(args.commands)) {
 				return args.commands
 					.map((entry) => (entry && typeof entry.command === "string" ? entry.command : ""))
 					.filter(Boolean);

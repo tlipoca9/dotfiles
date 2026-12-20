@@ -64,7 +64,7 @@ Request body for `PUT /api/opc/code/v1/namespaces/{ns}/scripts/{uid}/artifacts/{
 
 ## Packaging and auto-build strategies (`ArtifactBuildStrategies`)
 
-- `PACK_STRATEGY_SPECIFIED_DIRS` controls **both** what files are archived into the artifact `.zip` (preserving repo-relative paths) **and** which directory diffs trigger automatic rebuilds on `TRIGGER_EVENT_BRANCH_PUSH`. Include every runtime dependency directory (e.g. `["/ags_ops", "/inventory", "/scripts/<comp>/<name>"]`)—specifying only the script folder omits shared modules at runtime.
+- `PACK_STRATEGY_SPECIFIED_DIRS` controls **both** what files are archived into the artifact `.zip` (preserving repo-relative paths) **and** which directory diffs trigger automatic rebuilds on `TRIGGER_EVENT_BRANCH_PUSH`. Include every runtime dependency directory (e.g. `["/ags_ops", "/inventory", "/scripts/<comp>/<name>"]`); specifying only the script folder omits shared modules at runtime.
 - `PACK_STRATEGY_REPO` (full repository) disables automatic artifact builds on push.
 - `PACK_STRATEGY_CURRENT_DIR` falls back to full repository when `DirPath` is empty.
 

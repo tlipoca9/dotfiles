@@ -8,7 +8,7 @@ Inspect `git log --reverse --stat <merge-base>..HEAD` alongside the final diff (
 
 - Flag hot production or test files growing monotonically across `>= 3` commits.
 - Flag **patch-breeding chains** (an earlier fix commit triggering a later bug or heavier workaround) and **fix-induced asymmetry** (a new guard or predicate applied to one path while sibling paths, other flag states, or runbooks stay stale).
-- Inventory every newly introduced coordination or persistence primitive (locks, leases, queues, tables, flags, background loops, custom test fakes) and ask whether existing state or a simpler design eliminates it.
+- Inventory every newly introduced coordination or persistence mechanism (locks, leases, queues, tables, flags, background loops, custom test fakes) and ask whether existing state or a simpler design eliminates it.
 
 ## 2. Cold-Read Test & Test Simplicity Litmus
 
@@ -26,12 +26,12 @@ Before adding runtime machinery to close a rare operational, crash, or toggle ed
 
 During iterative review-fix loops, pause immediately and present 2–3 concrete options (simplest subtraction/boundary option first) whenever any breaker trips:
 
-1. **Primitive escalation**: fixing an edge window requires adding an unbudgeted coordination or persistence primitive.
+1. **Mechanism escalation**: fixing an edge window requires adding an unbudgeted coordination or persistence mechanism.
 2. **Patch-breeding**: a new `P1` stemmed from an earlier fix round or collides with a prior patch constraint.
-3. **Hot-file churn**: the same core prod or test file grows across `>= 3` rounds or accumulates white-box test scaffolding.
+3. **Hot-file churn**: the same core prod or test file grows across `>= 3` rounds or accumulates white-box test helpers.
 4. **Round cap**: `3` review-fix rounds finish without reaching `0 P0 / 0 P1`.
 
 ## 5. Data & Rollout Sanity (when touched)
 
-- **SQL / migrations / runbooks**: verify real database `EXPLAIN` and lock scope on both runtime and operational/backfill/rollback SQL — syntax pass on toy data is insufficient.
+- **SQL / migrations / runbooks**: verify real database `EXPLAIN` and lock scope on both runtime and operational/backfill/rollback SQL; syntax pass on toy data is insufficient.
 - **Flags & legacy rows**: audit always-on paths executed when new flags are OFF (default config carries full blast radius) and check compatibility against pre-existing non-canonical data.

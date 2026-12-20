@@ -8,7 +8,7 @@ license: Apache-2.0
 
 Each **sub-skill** lives in `references/<name>/` with its entry point at `references/<name>/INSTRUCTIONS.md`. Two kinds:
 
-- **Vendored**: an upstream skill copied whole, named `<owner>-<repo>-<skill>` after its source, its upstream `SKILL.md` renamed to `INSTRUCTIONS.md` so harnesses load only this router, its license beside it as `LICENSE`.
+- **Vendored**: an upstream skill copied whole, named `<owner>-<repo>-<skill>` after its source, its upstream `SKILL.md` renamed to `INSTRUCTIONS.md` so clients load only this router, its license beside it as `LICENSE`.
 - **Local**: hand-written here, listed under `local` in `sources.json`, with no upstream.
 
 ## Running a sub-skill

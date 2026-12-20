@@ -6,7 +6,7 @@ license: Apache-2.0
 
 # Python skills
 
-Each **sub-skill** is an upstream skill vendored whole into `references/<name>/`, named `<owner>-<repo>-<skill>` after its source. Its entry point is `references/<name>/INSTRUCTIONS.md` (upstream's `SKILL.md`, renamed so harnesses load only this router). Its upstream license sits beside it as `LICENSE`.
+Each **sub-skill** is an upstream skill vendored whole into `references/<name>/`, named `<owner>-<repo>-<skill>` after its source. Its entry point is `references/<name>/INSTRUCTIONS.md` (upstream's `SKILL.md`, renamed so clients load only this router). Its upstream license sits beside it as `LICENSE`.
 
 ## Running a sub-skill
 

@@ -48,7 +48,7 @@ wx --version
 
    Grant permissions again when WeChat asks. On macOS 26, add WeChat to the
    upper list of Privacy & Security → Screen & System Audio Recording; the
-   “system audio only” list does not grant screen capture.
+   "system audio only" list does not grant screen capture.
 
 4. Extract the database keys:
 

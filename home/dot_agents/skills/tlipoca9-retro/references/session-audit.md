@@ -8,20 +8,20 @@ Skills live in `~/.agents/skills/` and vendored packs live in `~/.agents/vendor/
 
 - **Maintained**, open to update proposals: a skill folder without `sources.json`; a router's `SKILL.md` (its description and routing tables are hand-written); a router's hand-written sub-skills, listed under `"local"` in its `sources.json`.
 - **Vendored**, never edited: router sub-skills under `references/` and upstream packs under `~/.agents/vendor/`. Propose only adding an upstream skill/pack, syncing to a newer upstream, or swapping a routing slot. Check upstream drift with `uv run ~/.agents/vendor/sync.py --check` and per-router `uv run scripts/update.py --check` (`--check` is the only mode this audit runs).
-- **Out of scope**: project skills under `<repo>/.agents/skills/` and harness built-ins such as `~/.cursor/skills-cursor/`.
+- **Out of scope**: project skills under `<repo>/.agents/skills/` and client built-ins such as `~/.cursor/skills-cursor/`.
 
 ## Steps
 
 1. **Window.** Default to the last 7 days; use the user's range when given. Done when `since` and `until` are fixed.
 2. **Inventory.** List the maintained skills and local sub-skills with the trigger branches of each description, and run `--check` for `~/.agents/vendor/sync.py` and every router with `scripts/update.py`. Done when every maintained skill is listed and every upstream source has a check result.
-3. **Extract.** Export digests for all three harnesses into one temporary directory:
+3. **Extract.** Export digests for all three agent clients into one temporary directory:
 
    ```sh
    OUT=$(mktemp -d)
    session-query digest --out "$OUT" --since 7d
    ```
 
-   `--since` and `--until` take `<n>d`, `<n>h`, `now`, an ISO date, or an ISO datetime. The command writes `<harness>/index.md` and one digest per session; see [Digests](#digests). Errors are isolated per harness: remaining harnesses still write, the command exits non-zero, and each failed harness is reported and counted as unscanned. Done when all three indexes exist or every missing harness is recorded as unscanned.
+   `--since` and `--until` take `<n>d`, `<n>h`, `now`, an ISO date, or an ISO datetime. The command writes `<client>/index.md` and one digest per session; see [Digests](#digests). Errors are isolated per client: remaining clients still write, the command exits non-zero, and each failed client is reported and counted as unscanned. Done when all three indexes exist or every missing client is recorded as unscanned.
 4. **Triage.** Triage every root session across all indexes: read its user turns (`rg -A8 '^\*\*User' <digest>`), its skill references, and its interrupts, and mark it a candidate when any [signal](#signals) shows. Sessions that ran `tlipoca9-retro` itself are skipped. A subagent or `btw` digest is read when its parent is a candidate or it references a maintained skill. With more candidates than one context holds, dispatch subagents over batches of digests, each given the signal list and asked for findings with quoted evidence. Done when every root session is marked candidate or clear.
 5. **Analyse.** Deep-read each candidate around its signals. When a clipped passage (`…[+N chars]`) matters, read that span in the source transcript named at the digest's top. Read the full `SKILL.md` of every skill a finding touches before shaping a proposal. Done when every finding names its target skill, or a new skill, and carries evidence.
 6. **Report.** Write the report to `~/.local/state/agent-scratch/tlipoca9-retro/<yyyymmddhhmm>.md`, creating the folder, in the [format](#report) below. Done when every finding sits under a proposal or the watch list, and every maintained skill appears somewhere in the report.
@@ -70,14 +70,14 @@ Write in the user's language (Chinese by default), with quotes verbatim and cred
 ```markdown
 # Skill retro <yyyy-mm-dd hh:mm>
 
-Window, sessions scanned per harness (root and subagent), unscanned harnesses, maintained skills in scope.
+Window, sessions scanned per client (root and subagent), unscanned clients, maintained skills in scope.
 
 ## Proposals
 
 ### <n>. <update | new | upstream>: <skill, sub-skill, or proposed name>
 
 - Problem: what goes wrong today
-- Evidence: harness, session id, date, and a short quote, per supporting session
+- Evidence: client, session id, date, and a short quote, per supporting session
 - Proposal: what to add or change, in which file and section
 - Trade-offs and confidence
 - Open questions for the user

@@ -6,7 +6,7 @@ license: MIT
 
 # Frontend skills
 
-Each **sub-skill** is an upstream skill vendored into `references/<name>/`, named `<owner>-<repo>-<skill>` after its source. Its entry point is `references/<name>/INSTRUCTIONS.md` (upstream's `SKILL.md`, renamed so harnesses load only this router). Its upstream license sits beside it as `LICENSE`; its scripts live in `scripts/<name>/` and its templates in `assets/<name>/`.
+Each **sub-skill** is an upstream skill vendored into `references/<name>/`, named `<owner>-<repo>-<skill>` after its source. Its entry point is `references/<name>/INSTRUCTIONS.md` (upstream's `SKILL.md`, renamed so clients load only this router). Its upstream license sits beside it as `LICENSE`; its scripts live in `scripts/<name>/` and its templates in `assets/<name>/`.
 
 ## Running a sub-skill
 

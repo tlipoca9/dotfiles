@@ -1,5 +1,5 @@
 ---
-name: tencentcloud-barad
+name: context-tencentcloud-barad
 description: 腾讯内部 Barad（巴拉多）云监控平台。用户询问云产品指标上报与聚合、监控数据查询 API（GetMonitorData 等）、告警策略、Dashboard 与实例监控页、公有云/TCS/TCE 监控接入、发布与指标下线，或监控数据缺失、上报错误时使用。
 ---
 

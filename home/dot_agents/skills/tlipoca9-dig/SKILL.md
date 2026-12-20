@@ -3,7 +3,7 @@ name: tlipoca9-dig
 description: Investigate how or why code works, reproduce hard bugs, or isolate performance bottlenecks before changing code.
 ---
 
-# `/tlipoca9-dig` — Investigate & Root-Cause
+# `/tlipoca9-dig`: Investigate and root-cause
 
 1. **Align first (multi-turn is fine)**: Restate the question or symptom in your own words with the references you plan to load and a concise Todo. Wait for approval.
 2. **Execute to completion**: Once approved, investigate end-to-end without unnecessary interruptions and return with cited file/line/commit evidence or a minimal failing repro.
@@ -20,4 +20,4 @@ description: Investigate how or why code works, reproduce hard bugs, or isolate 
 
 - Keep production code untouched; for bugs, get a minimal reproducible failing command before proposing fixes.
 - Write scratch artifacts under `~/.local/state/agent-scratch/<repo-path>/<task-slug>/` (`<repo-path>` relative to `$HOME`), keeping the repo clean.
-- Adapt any unsupported tool or model directive in vendored references to this harness's native capabilities.
+- Adapt any unsupported tool or model directive in vendored references to the active runtime's native tools.

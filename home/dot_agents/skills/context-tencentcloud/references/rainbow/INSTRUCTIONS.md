@@ -1,5 +1,5 @@
 ---
-name: tencentcloud-rainbow
+name: context-tencentcloud-rainbow
 description: 腾讯内部七彩石（Rainbow）配置中心。用户询问七彩石选型、项目/环境/分组配置建模、SDK/Agent/trpc/OpenAPI/GitOps 接入、发布与灰度、运维容灾、报错或配置未生效时使用。
 ---
 

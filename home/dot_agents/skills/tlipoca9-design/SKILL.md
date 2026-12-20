@@ -3,7 +3,7 @@ name: tlipoca9-design
 description: Clarify ambiguous goals, align domain terms and data shapes, or build a throwaway prototype before coding.
 ---
 
-# `/tlipoca9-design` — Align & Shape
+# `/tlipoca9-design`: Align and shape
 
 1. **Align first (multi-turn is fine)**: Check existing code and docs first to separate confirmed facts from open choices. Restate the goal, references to load, and a concise Todo in your own words. Wait for approval.
 2. **Confirm decisions before closing**: Confirm key design choices, contracts, or prototype scope as they form; execute approved exploration or prototypes cleanly without touching production code.
@@ -21,4 +21,4 @@ description: Clarify ambiguous goals, align domain terms and data shapes, or bui
 
 - Do not edit production code during design; show the simplest baseline alongside heavier machinery and record accepted tradeoffs.
 - Write scratch drafts and throwaway artifacts under `~/.local/state/agent-scratch/<repo-path>/<task-slug>/` (`<repo-path>` relative to `$HOME`), unless durable repo docs are explicitly requested.
-- Adapt any unsupported tool or model directive in vendored references to this harness's native capabilities.
+- Adapt any unsupported tool or model directive in vendored references to the active runtime's native tools.

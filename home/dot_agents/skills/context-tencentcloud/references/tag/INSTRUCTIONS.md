@@ -1,5 +1,5 @@
 ---
-name: tencentcloud-tag
+name: context-tencentcloud-tag
 description: 腾讯云资源标签（Tag）平台。用户询问云产品接入标签、Tag API/SDK/订阅、基于标签的鉴权与资源六段式、按标签分账、系统/创建者标签治理、下线迁移，或标签不显示、脏数据等问题时使用；不要因 Git tag、HTML 标签、其他云厂商或泛化云计算问题触发。
 ---
 

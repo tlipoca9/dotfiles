@@ -15,7 +15,7 @@ Two read-only workflows using Paseo's built-in browser tools (`browser_*`; under
 - **Browser constraints**: pass `text` or `url` to `browser_wait`; use the local HTTP bridge (Workflow B) whenever return payloads approach ~100 KB+, since `browser_evaluate` truncates large outputs.
 - **Clean teardown**: call `/shutdown` on the local bridge and close temporary tabs (`browser_close_tab`) when finished.
 
-## Workflow A — Undocumented Web UI protocol inspection
+## Workflow A: Undocumented Web UI protocol inspection
 
 Use when `curl` redirects to SSO or OpenAPI docs omit fields, enums, or live endpoints:
 
@@ -26,7 +26,7 @@ Use when `curl` redirects to SSO or OpenAPI docs omit fields, enums, or live end
 
 Done when the exact HTTP method, path, enum values, and payload schema are verified from the live bundle and the temporary tab is closed.
 
-## Workflow B — Bulk read-only extraction via local `127.0.0.1` HTTP bridge
+## Workflow B: Bulk read-only extraction via local `127.0.0.1` HTTP bridge
 
 Use when permanent API keys are unavailable (for example `cam:QueryCollApiKey` blocks or iOA-only consoles) and bulk records must be extracted from an authenticated console. Read [references/bridge-pattern.md](references/bridge-pattern.md) for the bridge server, CSP probe, and multi-pass worker templates before writing code.
 

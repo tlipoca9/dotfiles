@@ -55,7 +55,7 @@ for this checkout and pass that option to each command.
 Restore the age identity at `$HOME/.config/chezmoi/age.txt` with mode `0600`.
 Chezmoi uses it for the SSH private key, private skills, and MCP credentials.
 Install Python 3 for the MCP config modifiers and Node.js (with `npx`) for
-`ags-query`, `session-query`, and the Firecrawl launcher.
+`ags-query`, `toolbox-mcp`, `session-query`, and the Firecrawl launcher.
 
 From the root of your existing checkout, initialize and preview the targets.
 chezmoi records this checkout's path in its configuration.
@@ -68,14 +68,15 @@ chezmoi diff
 
 Linux manages `~/.agents/AGENTS.md`, `~/.codex/AGENTS.md` (the global
 instructions for the default Codex home), `~/.gemini/config/rules/AGENTS.md`
-(global instructions for Antigravity), all shared skills under
-`~/.agents/skills` (referenced by Antigravity via
-`~/.gemini/config/skills.json`), and the Ed25519 key pair under `~/.ssh`. It
-also merges the shared MCP servers into Codex and Antigravity
+(global instructions for Antigravity), shared skills under `~/.agents/skills`
+(referenced by Antigravity via `~/.gemini/config/skills.json`), shared
+standards under `~/.agents/standards`, locked upstream skill packs synced into
+`~/.agents/vendor`, and the Ed25519 key pair under `~/.ssh`. It also merges the
+shared MCP servers into Codex and Antigravity
 (`~/.gemini/config/mcp_config.json`) settings and deploys their credentials, the
-Firecrawl launcher, the local `ags-query` gateway, the local `session-query`
-CLI, and the stateless `PreToolUse` command guard
-(`~/.agents/scripts/command-guard.mjs`) wired into Antigravity and Codex
+Firecrawl launcher, the local `ags-query` gateway, the local `toolbox-mcp`
+server, the local `session-query` CLI, and the stateless `PreToolUse` command
+guard (`~/.agents/scripts/command-guard.mjs`) wired into Antigravity and Codex
 `hooks.json`. The merge preserves unrelated settings and MCP servers.
 Use `codex mcp list` or `agy mcp list` to check the registered servers.
 
@@ -133,52 +134,54 @@ chezmoi apply
 - system Zsh with exact, reviewed Antidote plugin commits
 - current Homebrew packages and current VS Code extension releases
 - Pi with exact, reviewed extension pins and preserved runtime state
-- ags-query, iWiki, TAPD, and Gongfeng MCP servers shared across Antigravity,
-  Cursor, Codex (with `enabled_tools` pruning for Gongfeng and iWiki), and Pi;
-  Firecrawl and Peekaboo (macOS only) scoped to Antigravity's lazy MCP loader
-- shared vendored skills deployed to `~/.agents/skills` (referenced by
-  Antigravity via `~/.gemini/config/skills.json`)
+- `toolbox`, `ags-query`, `iWiki`, `tapd_mcp_http`, `getoutline`, and `gongfeng`
+  MCP servers shared across Antigravity, Cursor, Codex (with `enabled_tools`
+  pruning for Gongfeng and iWiki), and Pi; `peekaboo` shared on macOS only;
+  `firecrawl` scoped to Antigravity; `toolbox` tools marked eager in Antigravity
+- shared skills under `~/.agents/skills` (referenced by Antigravity via
+  `~/.gemini/config/skills.json`), shared standards under `~/.agents/standards`,
+  and lock-pinned upstream packs synced into `~/.agents/vendor`
 - one shared agent instruction file deployed to Antigravity
   (`~/.gemini/config/rules/AGENTS.md`), Codex, Pi, and `~/.agents/AGENTS.md`;
   Cursor has no global AGENTS.md loader, so a Cursor User Rule directs its agent
   to read `~/.agents/AGENTS.md`
 - stateless `PreToolUse` command guard (`~/.agents/scripts/command-guard.mjs`)
-  wired into Antigravity (`run_command` and `mcp_agy-fast_fast_run_checks`) and
-  Codex (`Bash`) `hooks.json` to block repo-wide destructive git commands and
-  blanket staging, and prompt on Antigravity or block on Codex for
-  `git push --force`/`-f` (use `--force-with-lease` instead; Cursor and Pi rely
-  on shared `AGENTS.md` rules and native approvals)
+  wired into Antigravity (`run_command` and `mcp_toolbox_shell_batch`), Codex
+  (`Bash`), Cursor (`Shell`/`Bash`), and Pi (`bash`) to block repo-wide
+  destructive git commands and blanket staging, and prompt (or block on
+  non-interactive Codex/Pi runs) for `git push --force`/`-f`
 - only `~/.ssh/id_ed25519` and `id_ed25519.pub` under SSH management
 
 System declarations live in `home/.chezmoidata/darwin/packages.toml`; VS Code
 extensions live in `home/.chezmoidata/darwin/vscode.toml`; Pi pins live only in
 `home/dot_pi/private_agent/modify_settings.json.tmpl`; shared user skills live
-only in `home/dot_agents/skills`. Installers and generators must update the
-matching chezmoi source instead of creating duplicate runtime copies.
+only in `home/dot_agents/skills`, shared standards live in
+`home/dot_agents/standards`, and upstream vendor manifests live in
+`home/dot_agents/vendor`. Installers and generators must update the matching
+chezmoi source instead of creating duplicate runtime copies.
 Vendored router skills record their upstream sources, pinned revisions, and
 licenses inside their own skill directories.
 Shared agent instructions live only in `home/.chezmoitemplates/agents-md`.
 Shared MCP endpoints live in `home/.chezmoidata/mcp.toml`. Each client's MCP
 modifier merges managed servers, removes retired managed servers, and preserves
 unrelated servers. The Firecrawl launcher reads its age-managed API key from
-`~/.config/firecrawl/api-key`. The local `ags-query` gateway
+`~/.config/firecrawl/api-key`. The local `toolbox-mcp` server
+(`~/.local/bin/toolbox-mcp`) exposes `fast_search`, `fast_outline`,
+`data_query`, and `shell_batch` over stdio. The local `ags-query` gateway
 (`~/.local/bin/ags-query`) provides compact read-only MCP and CLI access to AGS
 data query and Zhiyan Log; it reads its age-managed `ags-data-query` endpoint
 URL from `~/.config/ags-data-query/url`, its `ags-data-query` token from
 `~/.config/ags-data-query/token`, and its Zhiyan token from
 `~/.config/taihu.txt` (all mode `0600`; tokens are raw strings without a
 `Bearer ` prefix). The local `session-query` CLI (`~/.local/bin/session-query`)
-provides cross-harness Antigravity, Codex, Cursor, and Paseo session inspection
-and digest export. iWiki, TAPD, and Gongfeng share `~/.config/taihu.txt`: Antigravity,
-Cursor, and Codex receive it in their private MCP configurations, and Pi reads
-it from the file when connecting.
+provides cross-client Antigravity, Codex, Cursor, and Paseo session inspection
+and digest export. iWiki, TAPD, and Gongfeng share `~/.config/taihu.txt`:
+Antigravity, Cursor, and Codex receive it in their private MCP configurations,
+and Pi reads it from the file when connecting.
 Shared skills use plain source or age-encrypted source for private content.
 Chezmoi decrypts private skills when deploying them to `~/.agents/skills`.
 Removed skills must be deleted from both the source directory under
 `home/dot_agents/skills/` and the deployed `~/.agents/skills/` target; chezmoi
 does not delete targets whose source files were removed.
-The repository retains
-current declarations and durable lifecycle automation; completed migrations
-remain available through Git history.
 Project runtimes, macOS preferences, Git configuration, application accounts,
 and unmanaged runtime files are outside this repository.

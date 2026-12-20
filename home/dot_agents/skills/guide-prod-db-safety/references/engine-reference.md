@@ -1,6 +1,6 @@
 # Database Engine Quick Reference
 
-Disclosed reference for [`prod-db-safety`](../SKILL.md) Gate 0–2 commands and engine caveats.
+Disclosed reference for [`guide-prod-db-safety`](../SKILL.md) Gate 0–2 commands and engine caveats.
 
 ## MySQL 8 / TXSQL vs. PostgreSQL
 
@@ -24,4 +24,4 @@ trap 'kubectl -n <ns> delete pod "$POD" --ignore-not-found --wait=false >/dev/nu
 ## MySQL caveats
 
 - `max_execution_time` applies only to top-level read-only `SELECT` statements (not DML or stored routines). Always pair it with `transaction_read_only = 1` for inspection connections.
-- If `PyMySQL` fails immediately during handshake with `InternalError: Packet sequence number wrong - got 80 expected 0`, check network egress before debugging MySQL—byte 4 of `HTTP/1.1 403` is `'P'` (ASCII `80`), indicating an outbound proxy rejected port `3306`.
+- If `PyMySQL` fails immediately during handshake with `InternalError: Packet sequence number wrong - got 80 expected 0`, check network egress before debugging MySQL; byte 4 of `HTTP/1.1 403` is `'P'` (ASCII `80`), indicating an outbound proxy rejected port `3306`.

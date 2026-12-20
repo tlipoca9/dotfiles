@@ -3,7 +3,7 @@ name: tlipoca9-draw
 description: Create interactive architecture, workflow, sequence, ERD, or PR change diagrams and on-demand explainers.
 ---
 
-# `/tlipoca9-draw` — Diagrams & Visual Explainers
+# `/tlipoca9-draw`: Diagrams and visual explainers
 
 Only generate diagrams, PR walkthroughs, or one-page explainers when explicitly requested; never proactively offer or suggest explainers.
 

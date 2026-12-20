@@ -279,6 +279,7 @@ test("Agent hook and skill JSON templates render validly across OSes and point t
 	const agyPre = agyHooks["dotfiles-command-guard"]?.PreToolUse?.[0];
 	assert.ok(agyPre, "Antigravity hooks.json missing dotfiles-command-guard PreToolUse");
 	assert.match(String(agyPre.matcher), /run_command/);
+	assert.match(String(agyPre.matcher), /mcp_toolbox_shell_batch/);
 	assert.match(String(agyPre.hooks?.[0]?.command), /command-guard\.mjs agy/);
 
 	const codexHooks = JSON.parse(
