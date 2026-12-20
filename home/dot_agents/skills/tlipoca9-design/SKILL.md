@@ -19,6 +19,6 @@ description: Clarify ambiguous goals, align domain terms and data shapes, or bui
 
 ## Rules
 
-- Do not edit production code during design; show the simplest baseline alongside heavier machinery and record accepted tradeoffs.
+- Do not edit production code during design; include pros, cons, and live code or metric evidence for every open choice, show the simplest baseline alongside heavier machinery, and cut non-essential concepts or parameters.
 - Write scratch drafts and throwaway artifacts under `~/.local/state/agent-scratch/<repo-path>/<task-slug>/` (`<repo-path>` relative to `$HOME`), unless durable repo docs are explicitly requested.
 - Adapt any unsupported tool or model directive in vendored references to the active runtime's native tools.

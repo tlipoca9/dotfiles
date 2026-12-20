@@ -14,5 +14,6 @@ Only generate diagrams, PR walkthroughs, or one-page explainers when explicitly 
 
 ## Rules
 
+- When producing diagrams for a document still under review, confirm the prose outline and body first (using placeholders) before batch rendering.
 - Treat explainer mode as strictly `on-demand`: never append offers to create a page, and never write `[archify explainer: ...]` flags into `AGENTS.md`.
 - Write generated diagram workspaces and outputs outside the repo under `~/.local/state/agent-scratch/<repo-path>/draw/<slug>/` (`<repo-path>` relative to `$HOME`), unless the user specifies a repo path.
