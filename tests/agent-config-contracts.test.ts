@@ -14,7 +14,6 @@ type TargetOs = "darwin" | "linux";
 const BUDGETS = {
 	globalAgentsMaxLines: 60,
 	globalAgentsMaxChars: 2_600,
-	agyFastRuleMaxChars: 2_800,
 	autoSkillDescMaxChars: 240,
 	manualSkillDescMaxChars: 120,
 } as const;
@@ -155,13 +154,17 @@ test("Managed plaintext skill descriptions stay within per-skill context budgets
 	assert.ok(checkedPlaintext >= 14, `expected >=14 plaintext managed skills, got ${checkedPlaintext}`);
 });
 
-test("Global AGENTS.md skill and CLI references resolve to real dotfiles sources", () => {
+test("Global AGENTS.md stays lean and managed tool skills/vendor sources resolve cleanly", () => {
 	for (const os of ["darwin", "linux"] as const) {
 		const rendered = renderTemplate("home/dot_agents/AGENTS.md.tmpl", os);
+		assert.doesNotMatch(
+			rendered,
+			/\[archify explainer:/,
+			`AGENTS.md (${os}) should not carry third-party archify flags`,
+		);
 		const skillRefs = [
 			...rendered.matchAll(/~\/\.agents\/skills\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._/-]+)/g),
 		];
-		assert.ok(skillRefs.length >= 1, `expected skill references in AGENTS.md (${os})`);
 		for (const [, skillName, relFile] of skillRefs) {
 			const plain = path.join(HOME_DIR, "dot_agents/skills", skillName, relFile);
 			const enc = path.join(
@@ -175,22 +178,62 @@ test("Global AGENTS.md skill and CLI references resolve to real dotfiles sources
 				`AGENTS.md (${os}) references missing skill file: ${skillName}/${relFile}`,
 			);
 		}
+	}
 
-		// Dynamically extract local CLIs referenced in the Skill and tool pointers section.
-		const pointersSection = rendered.split("## Skill and tool pointers")[1] ?? "";
-		const cliNames = new Set<string>();
-		for (const m of pointersSection.matchAll(/(?:with|use)\s+`([a-z][a-z0-9-]+)(?:\s+[^`]+)?`/g)) {
-			cliNames.add(m[1]);
-		}
-		assert.ok(
-			cliNames.size >= 2,
-			`expected >=2 local CLIs extracted from AGENTS.md (${os}), got ${[...cliNames].join(", ")}`,
-		);
-		for (const cli of cliNames) {
-			const binSource = path.join(HOME_DIR, "dot_local/bin", `executable_${cli}`);
-			assert.ok(existsSync(binSource), `AGENTS.md (${os}) references missing CLI source: ${binSource}`);
+	assert.ok(
+		existsSync(path.join(HOME_DIR, "dot_agents/standards/terminal-convergence.md")),
+		"shared standard terminal-convergence.md missing",
+	);
+	assert.ok(
+		existsSync(path.join(HOME_DIR, "dot_agents/skills/tlipoca9-write/SKILL.md")),
+		"tlipoca9-write skill missing",
+	);
+	assert.ok(
+		existsSync(path.join(HOME_DIR, "dot_agents/skills/tlipoca9-write/references/shapes.md")),
+		"tlipoca9-write references/shapes.md missing",
+	);
+	assert.ok(
+		existsSync(path.join(HOME_DIR, "dot_agents/skills/tlipoca9-write/scripts/executable_check.py")),
+		"tlipoca9-write scripts/executable_check.py missing",
+	);
+	const skillsRoot = path.join(HOME_DIR, "dot_agents/skills");
+	for (const dir of readdirSync(skillsRoot, { withFileTypes: true })) {
+		if (!dir.isDirectory()) continue;
+		const plainSkill = path.join(skillsRoot, dir.name, "SKILL.md");
+		if (!existsSync(plainSkill)) continue;
+		const content = readFileSync(plainSkill, "utf8");
+		for (const [, stdRel] of content.matchAll(/~\/\.agents\/standards\/([A-Za-z0-9._/-]+)/g)) {
+			assert.ok(
+				existsSync(path.join(HOME_DIR, "dot_agents/standards", stdRel)),
+				`skill ${dir.name} references missing standard: ${stdRel}`,
+			);
 		}
 	}
+	assert.ok(
+		existsSync(path.join(HOME_DIR, "dot_agents/skills/tool-session-query/SKILL.md")),
+		"tool-session-query skill missing",
+	);
+	assert.ok(
+		existsSync(path.join(HOME_DIR, "dot_local/bin/executable_session-query")),
+		"session-query CLI source missing",
+	);
+	assert.ok(
+		existsSync(path.join(HOME_DIR, "dot_agents/vendor/sources.json")),
+		"vendor sources.json missing",
+	);
+	assert.ok(
+		existsSync(path.join(HOME_DIR, "dot_agents/vendor/upstream.lock.json")),
+		"vendor upstream.lock.json missing",
+	);
+	assert.ok(
+		existsSync(path.join(HOME_DIR, "dot_agents/vendor/executable_sync.py")),
+		"vendor executable_sync.py missing",
+	);
+	const packagesToml = readFileSync(
+		path.join(HOME_DIR, ".chezmoidata/darwin/packages.toml"),
+		"utf8",
+	);
+	assert.match(packagesToml, /\[darwin\.packages\.duckdb\]/, "packages.toml must declare duckdb");
 });
 
 test("Agent hook and skill JSON templates render validly across OSes and point to existing scripts", () => {
@@ -253,6 +296,11 @@ test("Linux .chezmoiignore allowlist covers all cross-platform agent configs and
 		".agents/AGENTS.md",
 		".agents/scripts/command-guard.mjs",
 		".agents/scripts/paseo-om-hook.mjs",
+		".agents/standards/terminal-convergence.md",
+		".agents/vendor/sources.json",
+		".agents/vendor/upstream.lock.json",
+		".agents/vendor/sync.py",
+		".chezmoiscripts/50-sync-agent-vendor.sh",
 		".codex/AGENTS.md",
 		".codex/hooks.json",
 		".gemini/antigravity-cli/settings.json",
@@ -267,6 +315,31 @@ test("Linux .chezmoiignore allowlist covers all cross-platform agent configs and
 			`Linux .chezmoiignore does not allow required target: ${target}`,
 		);
 	}
+
+	const managedScripts = spawnSync(
+		"chezmoi",
+		[
+			"--source",
+			REPO_ROOT,
+			"managed",
+			"--include=scripts",
+			"--override-data",
+			JSON.stringify({ chezmoi: { os: "linux", homeDir: MOCK_HOME } }),
+		],
+		{ encoding: "utf8" },
+	);
+	assert.equal(managedScripts.status, 0, managedScripts.stderr);
+	const linuxScripts = new Set(
+		managedScripts.stdout
+			.split(/\r?\n/)
+			.map((line) => line.trim())
+			.filter(Boolean),
+	);
+	assert.equal(
+		linuxScripts.has(".chezmoiscripts/50-sync-agent-vendor.sh"),
+		true,
+		"Linux chezmoi managed --include=scripts must include .chezmoiscripts/50-sync-agent-vendor.sh",
+	);
 });
 
 test("README home/.chezmoi* paths and command guard reference match the repository", () => {

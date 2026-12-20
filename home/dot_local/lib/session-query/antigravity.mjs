@@ -644,7 +644,7 @@ function classifyAndLinkAntigravity(sessions, paseoMetadata) {
 			s.isBackground = false;
 		}
 
-		// Parity with Codex/Cursor & skill-retro: subagent USER_INPUT prompts are parent tasks,
+		// Parity with Codex/Cursor & session-audit: subagent USER_INPUT prompts are parent tasks,
 		// not human messages (while root and btw remain User / User (btw)).
 		if (s.kind === "subagent") {
 			let humanCount = 0;

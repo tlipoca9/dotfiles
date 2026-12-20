@@ -5,6 +5,12 @@
 !.agents/scripts
 !.agents/scripts/**
 !.agents/skills/**
+!.agents/standards
+!.agents/standards/**
+!.agents/vendor
+!.agents/vendor/**
+!.chezmoiscripts
+!.chezmoiscripts/50-sync-agent-vendor.sh
 !.codex
 !.codex/AGENTS.md
 !.codex/config.toml
@@ -29,14 +35,11 @@
 !.local
 !.local/bin
 !.local/bin/ags-query
-!.local/bin/dataq
 !.local/bin/firecrawl-mcp
 !.local/bin/session-query
 !.local/lib
 !.local/lib/ags-query
 !.local/lib/ags-query/**
-!.local/lib/dataq
-!.local/lib/dataq/**
 !.local/lib/session-query
 !.local/lib/session-query/**
 !.ssh

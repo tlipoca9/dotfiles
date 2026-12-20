@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+# Managed vendor manifest checksum: {{ include "dot_agents/vendor/sources.json" | sha256sum }}
+# Managed vendor lock checksum: {{ include "dot_agents/vendor/upstream.lock.json" | sha256sum }}
+
+if ! command -v uv >/dev/null 2>&1; then
+  echo "uv not found; skipping ~/.agents/vendor sync" >&2
+  exit 0
+fi
+
+uv run "$HOME/.agents/vendor/sync.py" --locked

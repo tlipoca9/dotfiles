@@ -1,0 +1,25 @@
+{
+  "packs": [
+    {
+      "name": "mattpocock",
+      "repo": "https://github.com/mattpocock/skills.git",
+      "ref": "HEAD",
+      "manifest": ".claude-plugin/plugin.json"
+    },
+    {
+      "name": "pstack",
+      "repo": "https://github.com/cursor/plugins.git",
+      "ref": "HEAD",
+      "skillsDir": "pstack/skills"
+    },
+    {
+      "name": "archify",
+      "repo": "https://github.com/tt-a1i/archify.git",
+      "ref": "HEAD",
+      "skills": [
+        "archify",
+        "archify-pr"
+      ]
+    }
+  ]
+}

@@ -1,47 +1,6 @@
 # AGENTS.md
 
-## Language
-
-Use Chinese by default when the user has not requested another language; keep
-proper nouns in English. Use English for code comments, skill authoring, or
-when the artifact explicitly calls for it, and preserve existing language when
-editing.
-
-## Durable state and verification
-
-- Keep repository contents durable: place scratch files, temporary scripts,
-  notes, and generated reports outside the repo, and strip task-local artifacts
-  from the diff before finishing.
-- Keep tests tied to durable contracts and domain names aligned with project
-  documentation (surface code-vs-doc disagreements before building on them).
-- Verify behavior with checks capable of failing after the final edit, and
-  state clearly what was verified versus unverified.
-
-## Working tree safety
-
-- Preserve unrelated working-tree changes untouched and report conflicts instead
-  of discarding them; avoid repo-wide destructive git (`reset --hard`,
-  `checkout -- .`, `restore .`, `clean`, `stash`) and blanket staging
-  (`git add .`, `-A`, `-u`).
-- Commit, amend, rebase, or push only when explicitly requested (local commits
-  or history compression are allowed when an invoked workflow skill authorizes
-  them; pushing always requires explicit approval), staging only specific task
-  files.
-
-## Skill and tool pointers
-
-- **Live databases**: read `~/.agents/skills/prod-db-safety/SKILL.md` before
-  running ad-hoc SQL or authoring data-fix runbooks.
-- **Local structured data** (large JSON, JSONL, YAML, `output.txt` spills, or
-  local SQLite): inspect with `dataq outline`, then `dataq query --batch` (or
-  `dataq sqlite`); write one complete script when complex custom logic is
-  needed instead of chained `python3 -c` probes.
-- **Session inspection** (Paseo `agentId`, Antigravity/Codex/Cursor
-  transcripts, `paseo.db`): use `session-query` (`list`, `show`, `search`,
-  `turns`, `db`).
-- **Diagrams**: `[archify explainer: on-demand]` — generate an Archify one-page
-  Explainer only when explicitly requested.
-{{- if eq .chezmoi.os "darwin" }}
-- **Dotfiles**: edit the chezmoi source, not deployed targets — read
-  `~/.agents/skills/dotfiles-skills/SKILL.md` first.
-{{- end }}
+- **Language**: Default to Chinese (keep proper nouns in English). Use English for code comments, skill authoring, or when requested; preserve existing language when editing.
+- **No collateral damage**: Leave unrelated changes untouched and report conflicts. Never run destructive actions, commit, or push without explicit approval.
+- **Clean workspace**: Keep temporary scripts, notes, and scratch files outside repositories under `~/.local/state/agent-scratch/`.
+- **Real verification**: Verify results with checks capable of failing after the final edit, and state clearly what was verified versus unverified.

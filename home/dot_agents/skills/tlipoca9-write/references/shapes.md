@@ -1,0 +1,18 @@
+# Document Shapes
+
+Read only the row matching your artifact. Every genre progresses from **background → analysis/rules → solution/conclusion** (never bottom-line-up-front).
+
+| Genre | Progression & key constraints |
+|---|---|
+| **RFC / Architecture proposal** | Background & unified cross-team current state (one shared end-to-end timeline, never per-team silos) → Observable current pain → Design constraints & proposed architecture (introduce every new module; pair current-state and target-state diagrams after prose sign-off) → Alternatives & trade-offs → Impact anchored to live baselines (full matrix in linked appendix) → Ownership, rollout & decisions needed. |
+| **Design doc** | Background & context → Current steady-state architecture & invariants (history only when it explains a constraint) → Core flows & failure handling → References/appendix. |
+| **Research report** | Question & scope → Method & current primary sources (versions/commits/dates) → Findings (one comparable table with assumptions beside numbers; deep-dive one representative case before generalizing) → Independent numbered recommendations (with decision rating and cost) → Alternatives & open questions → Appendix. |
+| **Incident / Troubleshooting** | Context & trigger (when, blast radius, running version) → Observed evidence (compact timeline/wave or per-stage table; direct metrics over proxies) → Root-cause causal chain (crisp steps; indented sub-bullets for concurrent paths; keep unrelated anomalies separate) → Conclusion & ordered next actions (mitigation vs. structural fix) → Forensic appendix (traces, versioned source refs, coverage gaps). |
+| **Measurement / Benchmark** | Context & sample/hardware definition (put active config in sample definition, not a caveat) → Tables grouped by owner/category with anomaly column → Conclusion anchored to unmodified baselines → Linked appendix/doc for raw per-run data. |
+| **PRD** | Background & current limitation (plain facts; translate internal code/schema terms into product concepts) → Outcome-oriented goals → Applicable scenarios & scope boundaries → Core rules (ordered decision logic + illustrative worked examples + explicit invariants) → Limits/interaction matrix → User experience, failure handling & operational settings → Independently verifiable acceptance criteria table. |
+| **Runbook / Rollout** | Ordered strictly by execution phase (`pre-checks → pre-deploy → deploy → post-deploy → verify → rollback`), placing each command/migration where it runs, with direct runnable commands and inline pass/stop criteria. |
+| **External / Customer report** | Observed facts → Verified conclusion → Next actions owned by our side. Never ask the recipient to verify or gather evidence unless an assistance request was explicitly requested. |
+| **Ticket / Requirement** | Structured sections: Background (plain cold-read facts) → Goal → Scope (list) → Acceptance criteria (verifiable list). |
+| **README / Cookbook** | Purpose & prerequisites → Shortest runnable path to working output, without leaking local environment state. |
+| **Status update / Reply** | State period/context once at top; organize by capability (progress, current state, remaining) rather than a date-by-date diary. For short replies, give brief factual context then conclusion and needed action. |
+| **API field & product copy** | State only user-visible purpose and current-step actions; keep validation/implementation details out and put limits in constraint metadata. Use neutral voice (no lecturing), introduce third-party projects using their own official definition, and represent product maturity accurately. |

@@ -1253,7 +1253,9 @@ test("chezmoi manages session-query CLI and modules on both linux and darwin", (
 		".local/lib/session-query/main.mjs",
 		".local/lib/session-query/paseo-db.mjs",
 		".local/lib/session-query/runtime.mjs",
-		".agents/skills/skill-retro/SKILL.md",
+		".agents/skills/tlipoca9-retro/SKILL.md",
+		".agents/skills/tlipoca9-retro/references/session-audit.md",
+		".agents/skills/tool-session-query/SKILL.md",
 	];
 	for (const os of ["linux", "darwin"] as const) {
 		const overrideData = JSON.stringify({
@@ -1269,10 +1271,5 @@ test("chezmoi manages session-query CLI and modules on both linux and darwin", (
 		for (const target of requiredTargets) {
 			assert.equal(managedSet.has(target), true, `Expected ${target} to be managed on ${os}`);
 		}
-		assert.equal(
-			managedSet.has(".agents/skills/skill-retro/scripts/antigravity_sessions.py"),
-			false,
-			`Old skill-retro scripts must not be managed on ${os}`,
-		);
 	}
 });

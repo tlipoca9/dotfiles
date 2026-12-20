@@ -33,7 +33,7 @@ Commands:
   search    Search across one session or a time window
   turns     Read full turn/line ranges with pagination
   db        Query Paseo SQLite timeline database read-only
-  digest    Export skill-retro Markdown indexes and digests
+  digest    Export retro Markdown indexes and digests
 
 Run "session-query <command> --help" for command options.
 `;

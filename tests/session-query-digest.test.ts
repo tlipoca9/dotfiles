@@ -86,7 +86,7 @@ test("digest CLI: --help succeeds, missing --out exits non-zero, and empty home 
 	}
 });
 
-test("digest Antigravity: faithfully renders skill-retro markers, filters om_worker by default, and labels schedule separately from root", () => {
+test("digest Antigravity: faithfully renders digest markers, filters om_worker by default, and labels schedule separately from root", () => {
 	const fx = createSessionQueryFixture();
 	try {
 		fx.addSkill("writing-skills");
