@@ -644,17 +644,20 @@ function classifyAndLinkAntigravity(sessions, paseoMetadata) {
 			s.isBackground = false;
 		}
 
-		// Parity with Codex/Cursor & session-audit: subagent USER_INPUT prompts are parent tasks,
-		// not human messages (while root and btw remain User / User (btw)).
+		// Parity with Codex/Cursor & session-audit: a subagent's initial unwrapped USER_INPUT is
+		// its parent task (Parent prompt, isHuman=false), while follow-up unwrapped human messages
+		// or explicit user-message turns stay User (isHuman=true) so human corrections surface.
 		if (s.kind === "subagent") {
 			let humanCount = 0;
 			let firstUser = "";
 			let firstFallback = "";
+			let seenParentPrompt = false;
 			for (const ev of s.events) {
 				if (ev.type !== "user") {
 					continue;
 				}
-				if (ev.paseoKind === null || ev.paseoKind === "user-message") {
+				if (ev.paseoKind === null && !seenParentPrompt) {
+					seenParentPrompt = true;
 					ev.speaker = "Parent prompt";
 					ev.isHuman = false;
 				}

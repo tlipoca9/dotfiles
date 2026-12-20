@@ -14,6 +14,7 @@ const ISO_DATETIME_RE =
 
 const PASEO_WHOLE_RE = /^\s*<paseo-system\b([^>]*)>([\s\S]*)<\/paseo-system>\s*$/;
 const PASEO_INLINE_RE = /<paseo-system\b[^>]*>[\s\S]*?<\/paseo-system>/g;
+const PASEO_MESSAGE_TRAILING_RE = /\s*<paseo-message\b([^>]*)\/>\s*$/;
 const PASEO_KIND_RE = /\bkind="([^"]+)"/;
 const HISTORY_OPEN_RE = /<chat-history-summary\b[^>]*>/;
 const HISTORY_TAG_RE = /<(\/?)chat-history-summary\b[^>]*>/g;
@@ -318,6 +319,14 @@ function stripOrUnwrapPaseo(input) {
 			};
 		}
 	}
+	const trailingMsg = PASEO_MESSAGE_TRAILING_RE.exec(text);
+	if (trailingMsg) {
+		const km = PASEO_KIND_RE.exec(trailingMsg[1]);
+		return {
+			kind: km ? km[1] : "message",
+			body: text.slice(0, trailingMsg.index).replace(PASEO_INLINE_RE, "").trim(),
+		};
+	}
 	return {
 		kind: null,
 		body: text.replace(PASEO_INLINE_RE, "").trim(),
@@ -431,8 +440,11 @@ export function collectSkillRefs(text, intoSet, paths) {
 
 	let match;
 	while ((match = pattern.exec(text)) !== null) {
-		const skillName = match[1];
-		const subSkill = match[2];
+		const skillName = match[1].replace(/[.]+$/, "");
+		const subSkill = match[2] ? match[2].replace(/[.]+$/, "") : "";
+		if (!skillName) {
+			continue;
+		}
 		const skillPath = path.join(skillsDir, skillName);
 		if (!isDirSync(skillPath)) {
 			intoSet.add(`${skillName} (not installed)`);

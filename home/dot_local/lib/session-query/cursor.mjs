@@ -14,6 +14,11 @@ const CURSOR_DATE_RE =
 	/^(?:[A-Za-z]+,\s+)?([A-Za-z]{3})\s+(\d{1,2}),\s+(\d{4}),\s+(\d{1,2}):(\d{2})\s+(AM|PM)$/i;
 const ATTACHED_SKILL_RE = /Skill Name: (.+)\nPath: (.+)/g;
 const USER_QUERY_RE = /<user_query>([\s\S]*?)<\/user_query>/;
+const PROJECT_INSTRUCTIONS_RE =
+	/<project_instructions\b[^>]*>[\s\S]*?<\/project_instructions>/gi;
+const PI_SYSTEM_PREAMBLE_RE =
+	/System instructions from pi:[\s\S]*?(?=\n\n## (?:New )?Conversation\b|\nUser:\s|$)/i;
+const PI_CURSOR_BRIDGE_RE = /^Cursor SDK tool boundary:/;
 
 const MONTHS = Object.freeze({
 	jan: 0,
@@ -115,17 +120,33 @@ function handleCursorUserText(session, text, line, filePath, paths) {
 
 	const qm = USER_QUERY_RE.exec(text);
 	const body = qm ? qm[1] : text;
-	collectSkillRefs(body, session.skills, paths);
+	const trimmedBody = body.trim();
+	const isPiBridgePrompt = PI_CURSOR_BRIDGE_RE.test(trimmedBody);
+	let skillScanBody = body.replace(PROJECT_INSTRUCTIONS_RE, "");
+	if (isPiBridgePrompt) {
+		skillScanBody = skillScanBody.replace(PI_SYSTEM_PREAMBLE_RE, "");
+	}
+	collectSkillRefs(skillScanBody, session.skills, paths);
+
+	if (
+		!session.parent &&
+		session.kind === "root" &&
+		session.events.every((ev) => ev.type !== "user") &&
+		isPiBridgePrompt
+	) {
+		session.kind = "pi_bridge";
+		session.kindShort = "pi_bridge";
+	}
 
 	const speaker = session.parent ? "Parent prompt" : "User";
 	const isHuman = !session.parent;
 	if (isHuman) {
 		session.userMessages += 1;
-		if (!session.firstUser && body.trim()) {
-			session.firstUser = clip(body.trim().replace(/\n/g, " "), 120);
+		if (!session.firstUser && trimmedBody) {
+			session.firstUser = clip(trimmedBody.replace(/\n/g, " "), 120);
 		}
-	} else if (!session.firstFallback && body.trim()) {
-		session.firstFallback = clip(body.trim().replace(/\n/g, " "), 120);
+	} else if (!session.firstFallback && trimmedBody) {
+		session.firstFallback = clip(trimmedBody.replace(/\n/g, " "), 120);
 	}
 
 	session.events.push({
@@ -135,7 +156,7 @@ function handleCursorUserText(session, text, line, filePath, paths) {
 		timestamp: when,
 		speaker,
 		isHuman,
-		body: body.trim(),
+		body: trimmedBody,
 		rawContent: text,
 	});
 }

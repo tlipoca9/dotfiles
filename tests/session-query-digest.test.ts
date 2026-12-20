@@ -1310,3 +1310,116 @@ test("digest regression: nested truncated history has zero leak, Antigravity sub
 		fx.cleanup();
 	}
 });
+
+test("digest regression: trailing period stripped in skill refs, Cursor pi_bridge & project_instructions isolated, and subagent human follow-up preserved", () => {
+	const fx = createSessionQueryFixture();
+	try {
+		fx.addSkill("tlipoca9-write");
+
+		const subCid = "88888888-0000-4000-8000-000000000001";
+		fx.addPaseoAgent({
+			id: "agent-sub-human-followup",
+			provider: "antigravity",
+			cwd: "/code/sub",
+			labels: { "paseo.parent-agent-id": "agent-parent-1" },
+			sessionId: subCid,
+			sessionIdStyle: "rawUuid",
+		});
+		fx.addAntigravitySession({
+			cid: subCid,
+			mtime: new Date("2026-12-05T12:15:00.000Z"),
+			records: [
+				{
+					type: "USER_INPUT",
+					created_at: "2026-12-05T12:00:00.000Z",
+					content:
+						"Parent task: References are relative to ~/.agents/skills/tlipoca9-write. Also check ~/.agents/skills/legacy-pack.",
+				},
+				{
+					type: "USER_INPUT",
+					created_at: "2026-12-05T12:05:00.000Z",
+					content:
+						'<USER_REQUEST>\nFollow up from parent\n<paseo-message kind="agent-message" source-agent-id="agent-parent-1"/>\n</USER_REQUEST>',
+				},
+				{
+					type: "USER_INPUT",
+					created_at: "2026-12-05T12:10:00.000Z",
+					content: "<USER_REQUEST>\nDirect human correction in subagent tab\n</USER_REQUEST>",
+				},
+			],
+		});
+
+		const bridgeId = "agent-99999999-0000-4000-8000-000000000002";
+		fx.addCursorSession({
+			project: "proj-pi",
+			id: bridgeId,
+			mtime: new Date("2026-12-05T12:20:00.000Z"),
+			records: [
+				{
+					role: "user",
+					message: {
+						content: [
+							{
+								type: "text",
+								text: [
+									"<timestamp>Fri, Dec 5, 2026, 12:20 PM (UTC+0)</timestamp>",
+									"<user_query>",
+									"Cursor SDK tool boundary:",
+									'<project_instructions path="/mock/.pi/agent/AGENTS.md">read `~/.agents/skills/prod-db-safety/SKILL.md`</project_instructions>',
+									"References are relative to ~/.agents/skills/tlipoca9-write.",
+									"</user_query>",
+								].join("\n"),
+							},
+						],
+					},
+				},
+			],
+		});
+
+		const outDir = join(fx.root, "out-retro-bugs");
+		const res = fx.runCli(
+			[
+				"digest",
+				"--out",
+				outDir,
+				"--since",
+				"2026-12-01",
+				"--until",
+				"2026-12-06",
+				"--format",
+				"json",
+			],
+			{ TZ: "UTC" },
+		);
+		assert.equal(res.status, 0, res.stderr);
+		const summary = res.json as {
+			harnesses: {
+				cursor: { counts_by_kind: Record<string, number> };
+			};
+		};
+		assert.equal(summary.harnesses.cursor.counts_by_kind.pi_bridge, 1);
+		assert.equal(summary.harnesses.cursor.counts_by_kind.root ?? 0, 0);
+
+		const subMd = readFileSync(join(outDir, "antigravity", `${subCid}.md`), "utf8");
+		assert.ok(subMd.includes("**Parent prompt** 12-05 12:00\n> Parent task:"));
+		assert.ok(subMd.includes("**Paseo agent-message** 12-05 12:05"));
+		assert.ok(subMd.includes("**User** 12-05 12:10\n> Direct human correction in subagent tab"));
+		const subSkillsLine =
+			subMd.split("\n").find((ln) => ln.startsWith("- user-level skills referenced:")) ?? "";
+		assert.equal(subSkillsLine, "- user-level skills referenced: legacy-pack (not installed), tlipoca9-write");
+
+		const agIndex = readFileSync(join(outDir, "antigravity", "index.md"), "utf8");
+		const subRow = agIndex.split("\n").find((ln) => ln.includes(`${subCid}.md`)) ?? "";
+		assert.ok(subRow.includes("| sub | /code/sub | 2026-12-05 12:00 | 2026-12-05 12:10 | 1 |"));
+
+		const cursorMd = readFileSync(join(outDir, "cursor", `${bridgeId}.md`), "utf8");
+		assert.ok(cursorMd.includes("- kind: pi_bridge"));
+		const cursorSkillsLine =
+			cursorMd.split("\n").find((ln) => ln.startsWith("- user-level skills referenced:")) ?? "";
+		assert.equal(cursorSkillsLine, "- user-level skills referenced: tlipoca9-write");
+		const cuIndex = readFileSync(join(outDir, "cursor", "index.md"), "utf8");
+		assert.ok(cuIndex.includes("| pi_bridge |"));
+	} finally {
+		fx.cleanup();
+	}
+});

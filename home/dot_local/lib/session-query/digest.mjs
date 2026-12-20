@@ -260,8 +260,15 @@ function renderCursorEntries(session) {
 function renderCursorDigest(session, digestPath) {
 	const skills = sortedSkills(session);
 	const isOm = session.kind === "om_worker";
-	const kindShort = isOm ? "om_worker" : session.parent ? "sub" : "root";
-	const kindLong = isOm ? "om_worker" : session.parent ? `subagent of ${session.parent}` : "root";
+	const isPiBridge = session.kind === "pi_bridge";
+	const kindShort = isOm ? "om_worker" : isPiBridge ? "pi_bridge" : session.parent ? "sub" : "root";
+	const kindLong = isOm
+		? "om_worker"
+		: isPiBridge
+			? "pi_bridge"
+			: session.parent
+				? `subagent of ${session.parent}`
+				: "root";
 
 	const header = [`# Cursor session ${session.id}`, "", `- source: ${session.path}`];
 	appendPaseoHeader(header, session);
@@ -289,7 +296,7 @@ function countByKind(sessions) {
 }
 
 function formatKindBreakdown(counts) {
-	const order = ["root", "sub", "btw", "schedule", "om_worker"];
+	const order = ["root", "sub", "btw", "schedule", "pi_bridge", "om_worker"];
 	const parts = [];
 	const seen = new Set();
 	for (const k of order) {
