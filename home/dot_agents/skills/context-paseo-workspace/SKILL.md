@@ -10,9 +10,9 @@ The self-maintained Paseo fork lives on the `personal` branch at
 `~/code/github.com/tlipoca9/paseo`, with an upstream reference checkout at
 `~/code/workspace/paseo-workspace/.local/github.com/getpaseo/paseo`.
 
-For general Paseo plugin API contracts and contribution signatures, read the
-built-in `paseo-plugin` skill and verify against `@getpaseo/plugin` in the
-target Paseo source.
+For general Paseo plugin API contracts and contribution signatures, read
+`~/code/github.com/tlipoca9/paseo/skills/paseo-plugin/SKILL.md` and verify
+against `@getpaseo/plugin` in the target Paseo source.
 
 ## Source & Fork Policy
 
