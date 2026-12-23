@@ -351,7 +351,6 @@ test("Linux .chezmoiignore allowlist covers all cross-platform agent configs and
 	const requiredLinuxTargets = [
 		".agents/AGENTS.md",
 		".agents/scripts/command-guard.mjs",
-		".agents/scripts/paseo-om-hook.mjs",
 		".agents/standards/terminal-convergence.md",
 		".agents/vendor/sources.json",
 		".agents/vendor/upstream.lock.json",

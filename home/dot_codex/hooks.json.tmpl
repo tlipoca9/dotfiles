@@ -11,18 +11,6 @@
           }
         ]
       }
-    ],
-    "SessionStart": [
-      {
-        "matcher": "compact",
-        "hooks": [
-          {
-            "type": "command",
-            "command": {{ printf "node %s/.agents/scripts/paseo-om-hook.mjs codex/session-start" .chezmoi.homeDir | toJson }},
-            "timeoutSec": 3
-          }
-        ]
-      }
     ]
   }
 }

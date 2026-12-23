@@ -18,18 +18,6 @@
         "command": {{ printf "node %s/.agents/scripts/subagent-guard.mjs cursor/subagent-start" .chezmoi.homeDir | toJson }},
         "timeout": 3
       }
-    ],
-    "postToolUse": [
-      {
-        "command": {{ printf "node %s/.agents/scripts/paseo-om-hook.mjs cursor/post-tool-use" .chezmoi.homeDir | toJson }},
-        "timeout": 3
-      }
-    ],
-    "preCompact": [
-      {
-        "command": {{ printf "node %s/.agents/scripts/paseo-om-hook.mjs cursor/pre-compact" .chezmoi.homeDir | toJson }},
-        "timeout": 3
-      }
     ]
   }
 }
