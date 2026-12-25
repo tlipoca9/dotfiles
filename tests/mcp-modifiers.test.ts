@@ -716,6 +716,124 @@ test("Codex TOML modifier registers ags-query, removes legacy zhiyan-log tables/
 	}
 });
 
+test("Pi Roam MCP modifier registers all shared servers including firecrawl, bridges Bearer HTTP servers, and preserves custom config", async (t) => {
+	const cases: Array<{
+		name: string;
+		os: TargetOs;
+		input: Record<string, unknown>;
+		expectPeekaboo: boolean;
+	}> = [
+		{
+			name: "darwin migration bridges HTTP servers, enables firecrawl, strips refused keys, and keeps custom servers",
+			os: "darwin",
+			expectPeekaboo: true,
+			input: {
+				mcpServers: {
+					"zhiyan-log": {
+						url: "https://mcpgw.knot.woa.com/zhiyan/log",
+					},
+					iWiki: {
+						url: "https://prod.mcp.it.woa.com/app_iwiki_mcp/mcp3",
+						headers: { Authorization: "Bearer stale" },
+						timeout: 30,
+						enabled: false,
+					},
+					"custom-roam": {
+						command: "/usr/local/bin/custom-roam-mcp",
+					},
+				},
+			},
+		},
+		{
+			name: "linux migration omits darwin-only peekaboo while keeping firecrawl and bridged HTTP servers",
+			os: "linux",
+			expectPeekaboo: false,
+			input: {
+				mcpServers: {
+					peekaboo: {
+						command: "/mock/home/.local/bin/peekaboo-mcp",
+					},
+				},
+			},
+		},
+		{
+			name: "empty config bootstraps Pi Roam MCP servers",
+			os: "darwin",
+			expectPeekaboo: true,
+			input: {},
+		},
+	];
+
+	const refusedFields = ["headers", "oauth", "auth", "env", "runOn", "shared", "timeout", "protocol"];
+	const bridgeCommand = `${MOCK_HOME}/.config/pi/bin/mcp-http-bearer-bridge`;
+
+	for (const tc of cases) {
+		await t.test(tc.name, async () => {
+			const firstOut = await runModifier(
+				"home/dot_config/pi/server/default/modify_private_mcp.json.tmpl",
+				`${JSON.stringify(tc.input, null, 2)}\n`,
+				tc.os,
+			);
+			const secondOut = await runModifier(
+				"home/dot_config/pi/server/default/modify_private_mcp.json.tmpl",
+				firstOut,
+				tc.os,
+			);
+			assert.equal(secondOut === firstOut, true, "Pi Roam modifier output must be idempotent");
+
+			const parsed = JSON.parse(firstOut) as { mcpServers: Record<string, Record<string, unknown>> };
+			const servers = parsed.mcpServers;
+
+			assert.equal("zhiyan-log" in servers, false, "legacy zhiyan-log must be removed");
+			assert.deepEqual(servers.toolbox, { command: `${MOCK_HOME}/.local/bin/toolbox-mcp` });
+			assert.deepEqual(servers["ags-query"], { command: `${MOCK_HOME}/.local/bin/ags-query` });
+			assert.deepEqual(servers.firecrawl, { command: `${MOCK_HOME}/.local/bin/firecrawl-mcp` });
+			if (tc.expectPeekaboo) {
+				assert.deepEqual(servers.peekaboo, { command: `${MOCK_HOME}/.local/bin/peekaboo-mcp` });
+			} else {
+				assert.equal("peekaboo" in servers, false, "darwin-only peekaboo must be omitted on Linux");
+			}
+
+			assert.equal(servers.iWiki?.command, bridgeCommand);
+			assert.deepEqual(servers.iWiki?.args, [
+				"https://prod.mcp.it.woa.com/app_iwiki_mcp/mcp3",
+				`${MOCK_HOME}/.config/taihu.txt`,
+			]);
+			assert.equal(servers.tapd_mcp_http?.command, bridgeCommand);
+			assert.deepEqual(servers.tapd_mcp_http?.args, [
+				"https://mcpgw.knot.woa.com/tapd/",
+				`${MOCK_HOME}/.config/taihu.txt`,
+			]);
+			assert.equal(servers.gongfeng?.command, bridgeCommand);
+			assert.deepEqual(servers.gongfeng?.args, [
+				"https://mcpgw.knot.woa.com/gongfeng",
+				`${MOCK_HOME}/.config/taihu.txt`,
+			]);
+			assert.equal(servers.getoutline?.command, bridgeCommand);
+			assert.deepEqual(servers.getoutline?.args, [
+				"https://ags-docs.woa.com/mcp",
+				`${MOCK_HOME}/.config/ags-docs-token.txt`,
+			]);
+
+			for (const [name, entry] of Object.entries(servers)) {
+				if (name === "custom-roam") continue;
+				for (const field of refusedFields) {
+					assert.equal(
+						field in entry,
+						false,
+						`Pi Roam server ${name} must not emit refused/unapplied field "${field}"`,
+					);
+				}
+			}
+
+			if (tc.name.includes("keeps custom servers")) {
+				assert.equal(servers.iWiki?.enabled, false, "explicit enabled=false must be preserved");
+				assert.deepEqual(servers["custom-roam"], { command: "/usr/local/bin/custom-roam-mcp" });
+			}
+		});
+	}
+});
+
 function chezmoiPathList(subcommand: "managed" | "ignored", os: TargetOs): Set<string> {
 	const overrideData = JSON.stringify({
 		chezmoi: {
@@ -746,6 +864,9 @@ test("chezmoiignore allows ags-query runtime and encrypted token on Linux and ma
 		".config/ags-data-query",
 		".config/ags-data-query/token",
 		".config/ags-data-query/url",
+		".config/pi/bin/mcp-http-bearer-bridge",
+		".config/pi/bin/mcp-http-bearer-bridge.mjs",
+		".config/pi/server/default/mcp.json",
 		".local/bin/ags-query",
 		".local/lib/ags-query",
 		".local/lib/ags-query/main.mjs",
@@ -796,6 +917,13 @@ test("chezmoiignore allows ags-query runtime and encrypted token on Linux and ma
 			"!.config/ags-data-query",
 			"!.config/ags-data-query/token",
 			"!.config/ags-data-query/url",
+			"!.config/pi",
+			"!.config/pi/bin",
+			"!.config/pi/bin/mcp-http-bearer-bridge",
+			"!.config/pi/bin/mcp-http-bearer-bridge.mjs",
+			"!.config/pi/server",
+			"!.config/pi/server/default",
+			"!.config/pi/server/default/mcp.json",
 			"!.local/bin/ags-query",
 			"!.local/lib",
 			"!.local/lib/ags-query",

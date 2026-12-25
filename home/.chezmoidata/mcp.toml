@@ -1,6 +1,6 @@
 [mcp.shared.firecrawl]
 command = ".local/bin/firecrawl-mcp"
-clients = ["antigravity"]
+clients = ["antigravity", "pi-roam"]
 
 [mcp.shared.peekaboo]
 command = ".local/bin/peekaboo-mcp"

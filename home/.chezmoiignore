@@ -22,6 +22,13 @@
 !.config/ags-docs-token.txt
 !.config/firecrawl
 !.config/firecrawl/api-key
+!.config/pi
+!.config/pi/bin
+!.config/pi/bin/mcp-http-bearer-bridge
+!.config/pi/bin/mcp-http-bearer-bridge.mjs
+!.config/pi/server
+!.config/pi/server/default
+!.config/pi/server/default/mcp.json
 !.config/taihu.txt
 !.gemini
 !.gemini/antigravity-cli
