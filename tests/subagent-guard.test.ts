@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const REPO_ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const GUARD_SCRIPT = path.join(
 	REPO_ROOT,
-	"home/dot_agents/scripts/executable_subagent-guard.mjs",
+	"home/dot_agents/exact_scripts/executable_subagent-guard.mjs",
 );
 
 function runGuard(

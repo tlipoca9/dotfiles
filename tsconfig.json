@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "types": ["node"]
+  },
+  "include": [
+    "home/dot_local/lib/**/*.ts",
+    "home/dot_agents/exact_scripts/**/*.ts",
+    "home/dot_agents/skills/tlipoca9-write/scripts/**/*.ts",
+    "home/dot_agents/vendor/**/*.ts",
+    "home/dot_pi/private_agent/extensions/**/*.ts",
+    "lib/**/*.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts"
+  ]
+}

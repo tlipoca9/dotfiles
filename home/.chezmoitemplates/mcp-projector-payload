@@ -1,0 +1,25 @@
+{{- $hasAgeKey := not (empty (stat (joinPath .chezmoi.homeDir ".config/chezmoi/age.txt"))) -}}
+{{- if not (hasKey . "work") -}}
+{{- fail "missing chezmoi data key 'work'; run 'chezmoi init' (or 'DOTFILES_WORK=1 chezmoi init') to update ~/.config/chezmoi/chezmoi.toml" -}}
+{{- end -}}
+{{- if and .work (not $hasAgeKey) -}}
+{{- fail "work=true requires ~/.config/chezmoi/age.txt" -}}
+{{- end -}}
+{{- $workCatalog := dict -}}
+{{- $tokens := dict -}}
+{{- if .work -}}
+  {{- $workCatalog = include ".work/mcp.toml.age" | decrypt | fromToml -}}
+  {{- if hasKey $workCatalog "tokens" -}}
+    {{- range $tokenFile, $sourcePath := index $workCatalog "tokens" -}}
+      {{- $_ := set $tokens $tokenFile (include $sourcePath | decrypt | trim) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- dict
+  "homeDir" .chezmoi.homeDir
+  "hasAgeKey" $hasAgeKey
+  "work" .work
+  "personalCatalog" .mcp
+  "workCatalog" $workCatalog
+  "tokens" $tokens
+  | toJson -}}

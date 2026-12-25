@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": {{ printf "node %s/.agents/scripts/command-guard.mjs codex" .chezmoi.homeDir | toJson }},
+            "command": {{ printf `PATH="/opt/homebrew/bin:/usr/local/bin:$PATH" node %s/.agents/scripts/command-guard.ts codex` .chezmoi.homeDir | toJson }},
             "timeoutSec": 3
           }
         ]

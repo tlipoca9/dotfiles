@@ -1,78 +1,113 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import {
+	chmodSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
-test("renders managed Pi settings and clears retired plugin and TUI override keys", () => {
-	const settingsTemplate = new URL(
-		"../home/dot_pi/private_agent/modify_settings.json.tmpl",
-		import.meta.url,
+const REPO_ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
+
+function runPiSettingsTrampoline(homeDir: string, existingJson: string): string {
+	const templateBytes = readFileSync(
+		path.join(REPO_ROOT, "home/dot_pi/private_agent/modify_settings.json.tmpl"),
 	);
-	const result = spawnSync("python3", [settingsTemplate.pathname], {
-		encoding: "utf8",
-		input: JSON.stringify({
-			lastChangelogVersion: "1.10.0",
-			enabledModels: ["openai-codex/*"],
-			subagents: { defaultThinking: "medium" },
-			"observational-memory": { showWorkerNotifications: false },
-			extensionChangelogVersions: { old: "1.0.0" },
-			tuiMode: "fullscreen",
-			quietStartup: true,
-			theme: "atom-one-dark",
-			hideThinkingBlock: false,
-		}),
-	});
-
-	assert.equal(result.status, 0, result.stderr);
-	const settings = JSON.parse(result.stdout) as {
-		lastChangelogVersion?: string;
-		defaultProvider?: string;
-		defaultModel?: string;
-		defaultThinkingLevel?: string;
-		enableInstallTelemetry?: boolean;
-		packages?: Array<string | { source: string; skills?: string[] }>;
-		enabledModels?: unknown;
-		subagents?: unknown;
-		"observational-memory"?: unknown;
-		extensionChangelogVersions?: unknown;
-		tuiMode?: unknown;
-		quietStartup?: unknown;
-		theme?: unknown;
-		hideThinkingBlock?: unknown;
-	};
-	assert.equal(settings.lastChangelogVersion, "1.10.0");
-	assert.equal(settings.defaultProvider, "openai-codex");
-	assert.equal(settings.defaultModel, "gpt-5.6-sol");
-	assert.equal(settings.defaultThinkingLevel, "high");
-	assert.equal(settings.enableInstallTelemetry, false);
-	assert.deepEqual(settings.packages, [
-		{
-			source: "npm:pi-lens@4.6.2",
-			skills: [
-				"skills/pi-lens-ast-grep",
-				"skills/pi-lens-lsp-navigation",
-			],
+	const overrideData = JSON.stringify({
+		work: false,
+		chezmoi: {
+			os: "darwin",
+			homeDir,
+			workingTree: REPO_ROOT,
 		},
-		join(homedir(), "code/github.com/tlipoca9/pi-cursor-sdk"),
-	]);
-	for (const key of [
-		"enabledModels",
-		"subagents",
-		"observational-memory",
-		"extensionChangelogVersions",
-		"tuiMode",
-		"quietStartup",
-		"theme",
-		"hideThinkingBlock",
-	] as const) {
-		assert.equal(settings[key], undefined, `expected ${key} to be cleared`);
-	}
-	assert.equal(
-		existsSync(
-			new URL("../home/dot_pi/private_agent/themes/atom-one-dark.json", import.meta.url),
-		),
-		false,
+	});
+	const rendered = spawnSync(
+		"chezmoi",
+		[
+			"--config",
+			path.join(homeDir, ".config/chezmoi/chezmoi.toml"),
+			"--source",
+			REPO_ROOT,
+			"execute-template",
+			"--override-data",
+			overrideData,
+		],
+		{
+			input: templateBytes,
+			encoding: "utf8",
+		},
 	);
+	assert.equal(rendered.status, 0, rendered.stderr);
+
+	const scriptDir = mkdtempSync(path.join(os.tmpdir(), "dotfiles-pi-settings-"));
+	try {
+		const scriptPath = path.join(scriptDir, "modify-settings.sh");
+		writeFileSync(scriptPath, rendered.stdout, "utf8");
+		chmodSync(scriptPath, 0o700);
+		const result = spawnSync(scriptPath, [], {
+			input: existingJson,
+			encoding: "utf8",
+			env: { ...process.env, HOME: homeDir },
+		});
+		assert.equal(result.status, 0, result.stderr);
+		return result.stdout;
+	} finally {
+		rmSync(scriptDir, { recursive: true, force: true });
+	}
+}
+
+test("Pi settings trampoline merges managed defaults, omits retired pi-lens, and gates local cursor SDK on disk presence", () => {
+	const coldHome = mkdtempSync(path.join(os.tmpdir(), "dotfiles-pi-cold-"));
+	const warmHome = mkdtempSync(path.join(os.tmpdir(), "dotfiles-pi-warm-"));
+	try {
+		const localSdkPath = path.join(
+			warmHome,
+			"code/github.com/tlipoca9/pi-cursor-sdk",
+		);
+		mkdirSync(localSdkPath, { recursive: true });
+
+		const existingInput = JSON.stringify({
+			lastChangelogVersion: "1.10.0",
+			packages: [{ source: "npm:pi-lens@4.6.2" }],
+		});
+
+		const coldOut = runPiSettingsTrampoline(coldHome, existingInput);
+		assert.equal(runPiSettingsTrampoline(coldHome, coldOut), coldOut);
+		const coldSettings = JSON.parse(coldOut) as {
+			lastChangelogVersion?: string;
+			defaultProvider?: string;
+			defaultModel?: string;
+			defaultThinkingLevel?: string;
+			enableInstallTelemetry?: boolean;
+			packages?: unknown[];
+		};
+		assert.equal(coldSettings.lastChangelogVersion, "1.10.0");
+		assert.equal(coldSettings.defaultProvider, "openai-codex");
+		assert.equal(coldSettings.defaultModel, "gpt-5.6-sol");
+		assert.equal(coldSettings.defaultThinkingLevel, "high");
+		assert.equal(coldSettings.enableInstallTelemetry, false);
+		assert.deepEqual(coldSettings.packages, []);
+
+		const warmOut = runPiSettingsTrampoline(warmHome, existingInput);
+		assert.equal(runPiSettingsTrampoline(warmHome, warmOut), warmOut);
+		const warmSettings = JSON.parse(warmOut) as { packages?: unknown[] };
+		assert.deepEqual(warmSettings.packages, [localSdkPath]);
+
+		assert.equal(
+			existsSync(
+				path.join(REPO_ROOT, "home/dot_pi/private_agent/themes/atom-one-dark.json"),
+			),
+			false,
+		);
+	} finally {
+		rmSync(coldHome, { recursive: true, force: true });
+		rmSync(warmHome, { recursive: true, force: true });
+	}
 });

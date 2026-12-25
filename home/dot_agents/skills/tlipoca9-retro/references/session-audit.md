@@ -7,13 +7,13 @@ The product is a report and a discussion. Skills, `sources.json`, and the dotfil
 Skills live in `~/.agents/skills/` and vendored packs live in `~/.agents/vendor/`.
 
 - **Maintained**, open to update proposals: a skill folder without `sources.json`; a router's `SKILL.md` (its description and routing tables are hand-written); a router's hand-written sub-skills, listed under `"local"` in its `sources.json`.
-- **Vendored**, never edited: router sub-skills under `references/` and upstream packs under `~/.agents/vendor/`. Propose only adding an upstream skill/pack, syncing to a newer upstream, or swapping a routing slot. Check upstream drift with `uv run ~/.agents/vendor/sync.py --check` and per-router `uv run scripts/update.py --check` (`--check` is the only mode this audit runs).
+- **Vendored**, never edited: router sub-skills under `references/` and upstream packs under `~/.agents/vendor/`. Propose only adding an upstream skill/pack, syncing to a newer upstream, or swapping a routing slot. Check upstream drift with `node ~/.agents/vendor/sync.ts --check` and per-router `node ~/.agents/scripts/sync-router-skill.ts <skill-dir> --check` (`--check` is the only mode this audit runs).
 - **Out of scope**: project skills under `<repo>/.agents/skills/` and client built-ins such as `~/.cursor/skills-cursor/`.
 
 ## Steps
 
 1. **Window.** Default to the last 7 days; use the user's range when given. Done when `since` and `until` are fixed.
-2. **Inventory.** List the maintained skills and local sub-skills with the trigger branches of each description, and run `--check` for `~/.agents/vendor/sync.py` and every router with `scripts/update.py`. Done when every maintained skill is listed and every upstream source has a check result.
+2. **Inventory.** List the maintained skills and local sub-skills with the trigger branches of each description, and run `node ~/.agents/vendor/sync.ts --check` and `node ~/.agents/scripts/sync-router-skill.ts <skill-dir> --check` for every router skill with `sources.json`. Done when every maintained skill is listed and every upstream source has a check result.
 3. **Extract.** Export digests for all three agent clients into one temporary directory:
 
    ```sh

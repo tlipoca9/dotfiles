@@ -1,10 +1,32 @@
-{{- if eq .chezmoi.os "linux" -}}
+{{- if ne .chezmoi.os "darwin" -}}
+{{- fail (printf "tlipoca9/dotfiles supports macOS (darwin) only; detected %s" .chezmoi.os) -}}
+{{- end -}}
+{{- $ageIdentity := joinPath .chezmoi.homeDir ".config/chezmoi/age.txt" -}}
+{{- $hasAgeKey := not (empty (stat $ageIdentity)) -}}
+{{- $work := false -}}
+{{- $rawWorkEnv := env "DOTFILES_WORK" -}}
+{{- if ne $rawWorkEnv "" -}}
+  {{- if or (eq $rawWorkEnv "1") (eq $rawWorkEnv "true") -}}
+    {{- $work = true -}}
+  {{- else if or (eq $rawWorkEnv "0") (eq $rawWorkEnv "false") -}}
+    {{- $work = false -}}
+  {{- else -}}
+    {{- fail (printf "invalid DOTFILES_WORK=%q; expected 1, true, 0, or false" $rawWorkEnv) -}}
+  {{- end -}}
+{{- else if and $hasAgeKey stdinIsATTY -}}
+  {{- $work = promptBoolOnce . "work" "Enable work overlay" false -}}
+{{- else if hasKey . "work" -}}
+  {{- $work = .work -}}
+{{- end -}}
+{{- if and $work (not $hasAgeKey) -}}
+{{- fail (printf "work=true requires %s; restore age.txt or unset DOTFILES_WORK" $ageIdentity) -}}
+{{- end -}}
 sourceDir = {{ .chezmoi.workingTree | quote }}
-{{ else -}}
-sourceDir = "~/code/github.com/tlipoca9/dotfiles"
-{{ end -}}
 encryption = "age"
 
 [age]
-identity = "{{ .chezmoi.homeDir }}/.config/chezmoi/age.txt"
+identity = {{ $ageIdentity | quote }}
 recipient = "age18m8lf7cktskvf0mn3mfk05slrvs3h8cancm8enuf4g9kf3dmz94sl563pa"
+
+[data]
+  work = {{ $work }}

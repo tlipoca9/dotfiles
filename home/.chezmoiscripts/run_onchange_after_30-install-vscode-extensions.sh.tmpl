@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+# vscode manifest checksum: {{ include ".chezmoidata/vscode.toml" | sha256sum }}
+# lifecycle script checksum: {{ include (joinPath .chezmoi.workingTree "lib/lifecycle/src/vscode-extensions.ts") | sha256sum }}
+# lifecycle helper checksum: {{ include (joinPath .chezmoi.workingTree "lib/lifecycle/src/common.ts") | sha256sum }}
+
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+exec node {{ joinPath .chezmoi.workingTree "lib/lifecycle/src/vscode-extensions.ts" | quote }} <<'__DOTFILES_VSCODE_EXTENSIONS__'
+{{ .vscode.extensions | toJson }}
+__DOTFILES_VSCODE_EXTENSIONS__

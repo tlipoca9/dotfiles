@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+# Managed Pi settings projector checksum: {{ include (joinPath .chezmoi.workingTree "lib/projector/src/pi-settings.ts") | sha256sum }}
+# lifecycle script checksum: {{ include (joinPath .chezmoi.workingTree "lib/lifecycle/src/pi-extensions.ts") | sha256sum }}
+# lifecycle helper checksum: {{ include (joinPath .chezmoi.workingTree "lib/lifecycle/src/common.ts") | sha256sum }}
+
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+exec node {{ joinPath .chezmoi.workingTree "lib/lifecycle/src/pi-extensions.ts" | quote }}

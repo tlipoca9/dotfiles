@@ -1,7 +1,4 @@
-#!/usr/bin/env node
-import { runMain } from "../lib/toolbox-mcp/main.mjs";
-
-const exitCode = await runMain(process.argv.slice(2));
-if (typeof exitCode === "number" && exitCode !== 0) {
-	process.exitCode = exitCode;
-}
+#!/bin/sh
+set -eu
+export PATH="/opt/homebrew/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"
+exec node "$HOME/.local/lib/toolbox-mcp/main.ts" "$@"

@@ -3,11 +3,12 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { evaluateCommandLine } from "../home/dot_agents/exact_scripts/executable_command-guard.ts";
 
 const REPO_ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const GUARD_SCRIPT = path.join(
 	REPO_ROOT,
-	"home/dot_agents/scripts/executable_command-guard.mjs",
+	"home/dot_agents/exact_scripts/executable_command-guard.ts",
 );
 
 function runGuard(mode: string, payload: unknown): {
@@ -309,4 +310,12 @@ test("Cursor PreToolUse handles deny, ask, allow, and non-shell tools", () => {
 		{},
 	);
 	assert.deepEqual(runGuard("cursor", "").stdout, {});
+});
+
+test("Direct TypeScript import of evaluateCommandLine matches guard decisions", () => {
+	assert.equal(evaluateCommandLine("git status").action, "allow");
+	assert.equal(evaluateCommandLine("git push --force origin feat").action, "ask");
+	const denied = evaluateCommandLine("git reset --hard");
+	assert.equal(denied.action, "deny");
+	assert.match(denied.reason, /reset --hard/);
 });

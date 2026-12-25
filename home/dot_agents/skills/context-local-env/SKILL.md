@@ -19,4 +19,4 @@ Each **sub-skill** describes one runtime on this machine and lives in `reference
 
 ## Updating
 
-When the machine's setup changes, edit the affected `INSTRUCTIONS.md` directly. To add a runtime, write `references/<name>/INSTRUCTIONS.md`, list `<name>` under `local` in `sources.json`, add its row above, then run `uv run scripts/update.py --lint` from this skill's folder until it exits 0.
+When the machine's setup changes, edit the affected `INSTRUCTIONS.md` directly. To add a runtime, write `references/<name>/INSTRUCTIONS.md`, list `<name>` under `local` in `sources.json`, add its row above, then run `node ~/.agents/scripts/sync-router-skill.ts --lint` from this skill's folder until it exits 0.

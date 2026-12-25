@@ -1,58 +1,33 @@
-{{- if eq .chezmoi.os "linux" }}
-**
-!.agents
-!.agents/AGENTS.md
-!.agents/scripts
-!.agents/scripts/**
-!.agents/skills/**
-!.agents/standards
-!.agents/standards/**
-!.agents/vendor
-!.agents/vendor/**
-!.chezmoiscripts
-!.chezmoiscripts/50-sync-agent-vendor.sh
-!.codex
-!.codex/AGENTS.md
-!.codex/config.toml
-!.codex/hooks.json
-!.config
-!.config/ags-data-query
-!.config/ags-data-query/token
-!.config/ags-data-query/url
-!.config/ags-docs-token.txt
-!.config/firecrawl
-!.config/firecrawl/api-key
-!.config/pi
-!.config/pi/bin
-!.config/pi/bin/mcp-http-bearer-bridge
-!.config/pi/bin/mcp-http-bearer-bridge.mjs
-!.config/pi/server
-!.config/pi/server/default
-!.config/pi/server/default/mcp.json
-!.config/taihu.txt
-!.gemini
-!.gemini/antigravity-cli
-!.gemini/antigravity-cli/settings.json
-!.gemini/config
-!.gemini/config/hooks.json
-!.gemini/config/mcp_config.json
-!.gemini/config/rules
-!.gemini/config/rules/AGENTS.md
-!.gemini/config/skills.json
-!.local
-!.local/bin
-!.local/bin/ags-query
-!.local/bin/firecrawl-mcp
-!.local/bin/session-query
-!.local/bin/toolbox-mcp
-!.local/lib
-!.local/lib/ags-query
-!.local/lib/ags-query/**
-!.local/lib/session-query
-!.local/lib/session-query/**
-!.local/lib/toolbox-mcp
-!.local/lib/toolbox-mcp/**
-!.ssh
-!.ssh/id_ed25519
-!.ssh/id_ed25519.pub
+{{- $hasAgeKey := not (empty (stat (joinPath .chezmoi.homeDir ".config/chezmoi/age.txt"))) -}}
+{{- if not (hasKey . "work") -}}
+{{- fail "missing chezmoi data key 'work'; run 'chezmoi init' (or 'DOTFILES_WORK=1 chezmoi init') to update ~/.config/chezmoi/chezmoi.toml" -}}
+{{- end -}}
+{{- if and .work (not $hasAgeKey) -}}
+{{- fail "work=true requires ~/.config/chezmoi/age.txt" -}}
+{{- end -}}
+.work
+.work/**
+{{- if not $hasAgeKey }}
+.ssh/id_ed25519
+.config/firecrawl
+.config/firecrawl/**
+.chezmoiscripts/90-verify-ssh.sh
+{{- end }}
+{{- if not .work }}
+.config/mcphub
+.config/mcphub/**
+.config/taihu.txt
+.config/ags-docs-token.txt
+.config/zsh
+.config/zsh/**
+.agents/skills/context-agentruntime
+.agents/skills/context-agentruntime/**
+.agents/skills/context-tencentcloud
+.agents/skills/context-tencentcloud/**
+.agents/skills/tool-zhiyan-opx
+.agents/skills/tool-zhiyan-opx/**
+.agents/skills/tool-wxwork
+.agents/skills/tool-wxwork/**
+.agents/skills/tool-paseo-browser-bridge
+.agents/skills/tool-paseo-browser-bridge/**
 {{- end }}

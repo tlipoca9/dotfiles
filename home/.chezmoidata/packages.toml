@@ -1,0 +1,125 @@
+[packages.age]
+manager = "homebrew"
+kind = "formula"
+check = { command = "age" }
+
+[packages.antidote]
+manager = "homebrew"
+kind = "formula"
+
+[packages.bun]
+manager = "homebrew"
+kind = "formula"
+check = { command = "bun" }
+
+[packages.chezmoi]
+manager = "homebrew"
+kind = "formula"
+check = { command = "chezmoi" }
+
+[packages.duckdb]
+manager = "homebrew"
+kind = "formula"
+check = { command = "duckdb" }
+
+[packages.node]
+manager = "homebrew"
+kind = "formula"
+check = { command = "node" }
+
+[packages.fd]
+manager = "homebrew"
+kind = "formula"
+check = { command = "fd" }
+
+[packages.fzf]
+manager = "homebrew"
+kind = "formula"
+check = { command = "fzf" }
+
+[packages.gh]
+manager = "homebrew"
+kind = "formula"
+check = { command = "gh" }
+
+[packages.jq]
+manager = "homebrew"
+kind = "formula"
+check = { command = "jq" }
+
+[packages.peekaboo]
+manager = "homebrew"
+kind = "formula"
+tap = "openclaw/tap"
+name = "openclaw/tap/peekaboo"
+check = { command = "peekaboo" }
+
+[packages.pi_coding_agent]
+manager = "homebrew"
+kind = "formula"
+name = "pi-coding-agent"
+check = { command = "pi" }
+
+[packages.python]
+manager = "homebrew"
+kind = "formula"
+check = { command = "python3" }
+
+[packages.ripgrep]
+manager = "homebrew"
+kind = "formula"
+check = { command = "rg" }
+
+[packages.rust_analyzer]
+manager = "homebrew"
+kind = "formula"
+name = "rust-analyzer"
+check = { command = "rust-analyzer" }
+
+[packages.shellcheck]
+manager = "homebrew"
+kind = "formula"
+check = { command = "shellcheck" }
+
+[packages.shfmt]
+manager = "homebrew"
+kind = "formula"
+check = { command = "shfmt" }
+
+[packages.starship]
+manager = "homebrew"
+kind = "formula"
+check = { command = "starship" }
+
+[packages.yq]
+manager = "homebrew"
+kind = "formula"
+check = { command = "yq" }
+
+[packages.zoxide]
+manager = "homebrew"
+kind = "formula"
+check = { command = "zoxide" }
+
+[packages.chatgpt]
+manager = "homebrew"
+kind = "cask"
+
+[packages.codex]
+manager = "homebrew"
+kind = "cask"
+check = { command = "codex" }
+
+[packages.maple_mono]
+manager = "homebrew"
+kind = "cask"
+name = "font-maple-mono-nf-cn"
+
+[packages.ghostty]
+manager = "homebrew"
+kind = "cask"
+
+[packages.visual_studio_code]
+manager = "homebrew"
+kind = "cask"
+name = "visual-studio-code"

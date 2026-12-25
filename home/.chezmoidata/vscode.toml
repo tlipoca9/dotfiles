@@ -1,0 +1,4 @@
+[vscode]
+extensions = [
+  "Catppuccin.catppuccin-vsc",
+]

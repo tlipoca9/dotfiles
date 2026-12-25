@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+# pre manifest checksum: {{ include "dot_zsh_plugins_pre.txt" | sha256sum }}
+# post manifest checksum: {{ include "dot_zsh_plugins_post.txt" | sha256sum }}
+# lifecycle script checksum: {{ include (joinPath .chezmoi.workingTree "lib/lifecycle/src/zsh-plugins.ts") | sha256sum }}
+# lifecycle helper checksum: {{ include (joinPath .chezmoi.workingTree "lib/lifecycle/src/common.ts") | sha256sum }}
+
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+exec node {{ joinPath .chezmoi.workingTree "lib/lifecycle/src/zsh-plugins.ts" | quote }} \
+  --pre {{ joinPath .chezmoi.sourceDir "dot_zsh_plugins_pre.txt" | quote }} \
+  --post {{ joinPath .chezmoi.sourceDir "dot_zsh_plugins_post.txt" | quote }} \
+  --home-dir {{ .chezmoi.destDir | quote }}

@@ -1,13 +1,13 @@
 # dotfiles
 
-Chezmoi-managed home-directory configuration (`home/` is `.chezmoiroot`; `tests/` and `scripts/` stay repo-only).
+Chezmoi-managed macOS home-directory configuration (`home/` is `.chezmoiroot`; `lib/`, `scripts/`, and `tests/` stay repo-only).
 
 Read the `guide-dotfiles` skill before editing managed targets, encrypted `.age` files, skills, hooks, or MCP configs.
 
 ## Verification
 
-Run the repository check suite (all `tests/*.test.ts` + Markdown gate on skills/standards):
+Run the 5-gate repository check suite (`tsc --noEmit`, `node --test`, Markdown structural gate, Public Leak Gate, and Offline Cold-Start & 3-Profile Matrix Gate):
 
 ```sh
-./scripts/check.sh
+node scripts/check.ts
 ```

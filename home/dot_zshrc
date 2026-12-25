@@ -14,9 +14,8 @@ if [[ -d "$HOME/.kiri/bin" ]]; then
   path=("$HOME/.kiri/bin" $path)
 fi
 
-if [[ -d "$HOME/.iwiki" ]]; then
-  typeset -U path PATH
-  path+=("$HOME/.iwiki")
+if [[ -r "$HOME/.config/zsh/work.zsh" ]]; then
+  source "$HOME/.config/zsh/work.zsh"
 fi
 
 # Keep pi-cursor-sdk pure: disable Cursor native tools and Cursor MCP/settings,

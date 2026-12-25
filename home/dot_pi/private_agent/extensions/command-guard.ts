@@ -1,5 +1,5 @@
 /**
- * Pi PreToolUse command guard reusing `~/.agents/scripts/command-guard.mjs`.
+ * Pi PreToolUse command guard reusing `~/.agents/scripts/command-guard.ts`.
  *
  * Blocks repo-wide destructive git operations and blanket staging in Pi's `bash`
  * tool, matching Antigravity, Codex, and Cursor guard behavior. Fails open if
@@ -42,17 +42,29 @@ interface ExtensionApi {
   ): void;
 }
 
-const DEFAULT_GUARD_PATH = path.join(os.homedir(), ".agents", "scripts", "command-guard.mjs");
+const DEFAULT_GUARD_PATH = path.join(os.homedir(), ".agents", "scripts", "command-guard.ts");
 
 let cachedEvaluatorPromise: Promise<EvaluateCommandLine | null> | null = null;
 
-async function loadEvaluator(guardPath: string = DEFAULT_GUARD_PATH): Promise<EvaluateCommandLine | null> {
+export async function loadEvaluator(
+  guardPath: string = DEFAULT_GUARD_PATH,
+): Promise<EvaluateCommandLine | null> {
   try {
     const mod = (await import(pathToFileURL(guardPath).href)) as {
       evaluateCommandLine?: EvaluateCommandLine;
     };
-    return typeof mod.evaluateCommandLine === "function" ? mod.evaluateCommandLine : null;
-  } catch {
+    if (typeof mod.evaluateCommandLine === "function") {
+      return mod.evaluateCommandLine;
+    }
+    process.stderr.write(
+      `[command-guard] failed open: ${guardPath} does not export evaluateCommandLine\n`,
+    );
+    return null;
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    process.stderr.write(
+      `[command-guard] failed open: could not load ${guardPath}: ${detail}\n`,
+    );
     return null;
   }
 }

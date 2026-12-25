@@ -1,6 +1,8 @@
 #!/bin/sh
 set -eu
 
+export PATH="/opt/homebrew/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"
+
 FIRECRAWL_API_KEY="$(cat "$HOME/.config/firecrawl/api-key")"
 export FIRECRAWL_API_KEY
 

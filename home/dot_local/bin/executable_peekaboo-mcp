@@ -1,7 +1,6 @@
 #!/bin/sh
 set -eu
 
-PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-export PATH
+export PATH="/opt/homebrew/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"
 
 exec peekaboo mcp serve --transport stdio

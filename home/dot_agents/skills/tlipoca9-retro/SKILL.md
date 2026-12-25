@@ -17,7 +17,7 @@ description: Turn recurring mistakes into structural checks, prune bloated agent
 
 - Session retro & structural hardening: `~/.agents/vendor/mattpocock/references/retro/INSTRUCTIONS.md`, `~/.agents/vendor/pstack/references/correct/INSTRUCTIONS.md`, `~/.agents/vendor/pstack/references/principle-encode-lessons-in-structure/INSTRUCTIONS.md`
 - Prune bloated agent docs: `~/.agents/vendor/pstack/references/no-prose/INSTRUCTIONS.md`, `~/.agents/vendor/mattpocock/references/writing-for-agents/INSTRUCTIONS.md`
-- Upstream vendor check: run `uv run ~/.agents/vendor/sync.py --check`, summarize meaningful upstream changes in 3–5 bullets, and propose concrete routing swaps for the user to decide.
+- Upstream vendor check: run `node ~/.agents/vendor/sync.ts --check` and `node ~/.agents/scripts/sync-router-skill.ts <skill-dir> --check`, summarize meaningful upstream changes in 3–5 bullets, and propose concrete routing swaps for the user to decide.
 - Multi-session skill & router audit (digest mining): read `references/session-audit.md` in this skill's folder.
 
 ## Rules

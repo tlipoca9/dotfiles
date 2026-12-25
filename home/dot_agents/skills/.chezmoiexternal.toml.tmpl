@@ -1,0 +1,12 @@
+{{- if ne (env "DOTFILES_SKIP_EXTERNALS") "1" -}}
+# Pin last30days v4.9.0 from the immutable GitHub Release archive, excluding
+# SKILL.md and agents/openai.yaml so local overrides keep manual-only invocation.
+# Upstream repo: https://github.com/mvanhorn/last30days-skill (tag v4.9.0)
+["tool-last30days"]
+type = "archive"
+url = "https://github.com/mvanhorn/last30days-skill/releases/download/v4.9.0/last30days.skill"
+format = "zip"
+checksum.sha256 = "9bd7d0e93e280068710f17c6667500e940acf9c8e54c7040520dfce669b3d06c"
+stripComponents = 1
+exclude = ["*/SKILL.md", "*/agents/openai.yaml"]
+{{- end -}}

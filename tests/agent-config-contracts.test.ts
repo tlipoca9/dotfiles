@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -9,8 +9,6 @@ import { fileURLToPath } from "node:url";
 const REPO_ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const HOME_DIR = path.join(REPO_ROOT, "home");
 const MOCK_HOME = "/mock/home";
-
-type TargetOs = "darwin" | "linux";
 
 const BUDGETS = {
 	globalAgentsMaxLines: 25,
@@ -37,7 +35,9 @@ function walkMarkdownFiles(rootDir: string): string[] {
 
 function collectSelfAuthoredSkillMarkdownFiles(): string[] {
 	const skillsRoot = path.join(HOME_DIR, "dot_agents/skills");
-	const externalTomlPath = path.join(skillsRoot, ".chezmoiexternal.toml");
+	const externalTomlPath = existsSync(path.join(skillsRoot, ".chezmoiexternal.toml.tmpl"))
+		? path.join(skillsRoot, ".chezmoiexternal.toml.tmpl")
+		: path.join(skillsRoot, ".chezmoiexternal.toml");
 	const externalSkills = new Set<string>();
 	if (existsSync(externalTomlPath)) {
 		const raw = readFileSync(externalTomlPath, "utf8");
@@ -73,28 +73,59 @@ function collectSelfAuthoredSkillMarkdownFiles(): string[] {
 	return files.sort();
 }
 
-function renderTemplate(relPath: string, os: TargetOs = "darwin"): string {
-	const templateBytes = readFileSync(path.join(REPO_ROOT, relPath));
-	const overrideData = JSON.stringify({
-		chezmoi: {
-			os,
-			homeDir: MOCK_HOME,
-		},
-	});
-	const result = spawnSync(
-		"chezmoi",
-		["--source", REPO_ROOT, "execute-template", "--override-data", overrideData],
-		{
-			input: templateBytes,
-			encoding: "utf8",
-		},
-	);
+function renderTemplate(
+	relPath: string,
+	options: {
+		os?: string;
+		homeDir?: string;
+		extraData?: Record<string, unknown>;
+		init?: boolean;
+		env?: NodeJS.ProcessEnv;
+	} = {},
+): string {
+	const result = tryRenderTemplate(relPath, options);
 	assert.equal(
 		result.status,
 		0,
-		`chezmoi execute-template failed for ${relPath} (${os}): ${result.stderr}`,
+		`chezmoi execute-template failed for ${relPath}: ${result.stderr}`,
 	);
 	return result.stdout;
+}
+
+function tryRenderTemplate(
+	relPath: string,
+	options: {
+		os?: string;
+		homeDir?: string;
+		extraData?: Record<string, unknown>;
+		init?: boolean;
+		env?: NodeJS.ProcessEnv;
+	} = {},
+) {
+	const homeDir = options.homeDir ?? MOCK_HOME;
+	const templateBytes = readFileSync(path.join(REPO_ROOT, relPath));
+	const overrideData = JSON.stringify({
+		...options.extraData,
+		chezmoi: {
+			os: options.os ?? "darwin",
+			homeDir,
+			workingTree: REPO_ROOT,
+		},
+	});
+	const args = [
+		"--config",
+		path.join(homeDir, ".config/chezmoi/chezmoi.toml"),
+		"--source",
+		REPO_ROOT,
+		"execute-template",
+	];
+	if (options.init) args.push("--init");
+	args.push("--override-data", overrideData);
+	return spawnSync("chezmoi", args, {
+		input: templateBytes,
+		encoding: "utf8",
+		env: options.env ?? process.env,
+	});
 }
 
 function parseSkillFrontmatter(text: string): {
@@ -152,27 +183,26 @@ function chezmoiIgnoreAllows(renderedIgnore: string, relTarget: string): boolean
 	return true;
 }
 
-test("Global AGENTS.md templates render cleanly for darwin and linux within context budget", () => {
+test("Global AGENTS.md templates render cleanly within context budget", () => {
 	const templates = [
 		"home/dot_agents/AGENTS.md.tmpl",
 		"home/dot_codex/AGENTS.md.tmpl",
+		"home/dot_config/pi/AGENTS.md.tmpl",
 		"home/dot_gemini/config/rules/AGENTS.md.tmpl",
 		"home/dot_pi/private_agent/AGENTS.md.tmpl",
 	];
 
-	for (const os of ["darwin", "linux"] as const) {
-		for (const tmpl of templates) {
-			const rendered = renderTemplate(tmpl, os);
-			const lines = rendered.trimEnd().split(/\r?\n/).length;
-			assert.ok(
-				lines <= BUDGETS.globalAgentsMaxLines,
-				`${tmpl} (${os}) has ${lines} lines > budget ${BUDGETS.globalAgentsMaxLines}`,
-			);
-			assert.ok(
-				rendered.length <= BUDGETS.globalAgentsMaxChars,
-				`${tmpl} (${os}) has ${rendered.length} chars > budget ${BUDGETS.globalAgentsMaxChars}`,
-			);
-		}
+	for (const tmpl of templates) {
+		const rendered = renderTemplate(tmpl);
+		const lines = rendered.trimEnd().split(/\r?\n/).length;
+		assert.ok(
+			lines <= BUDGETS.globalAgentsMaxLines,
+			`${tmpl} has ${lines} lines > budget ${BUDGETS.globalAgentsMaxLines}`,
+		);
+		assert.ok(
+			rendered.length <= BUDGETS.globalAgentsMaxChars,
+			`${tmpl} has ${rendered.length} chars > budget ${BUDGETS.globalAgentsMaxChars}`,
+		);
 	}
 });
 
@@ -210,48 +240,46 @@ test("Managed plaintext skill descriptions stay within per-skill context budgets
 });
 
 test("Global AGENTS.md stays lean and managed tool skills/vendor sources resolve cleanly", () => {
-	for (const os of ["darwin", "linux"] as const) {
-		const rendered = renderTemplate("home/dot_agents/AGENTS.md.tmpl", os);
-		assert.doesNotMatch(
-			rendered,
-			/\[archify explainer:/,
-			`AGENTS.md (${os}) should not carry third-party archify flags`,
+	const rendered = renderTemplate("home/dot_agents/AGENTS.md.tmpl");
+	assert.doesNotMatch(
+		rendered,
+		/\[archify explainer:/,
+		"AGENTS.md should not carry third-party archify flags",
+	);
+	const skillRefs = [
+		...rendered.matchAll(/~\/\.agents\/skills\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._/-]+)/g),
+	];
+	for (const [, skillName, relFile] of skillRefs) {
+		const plain = path.join(HOME_DIR, "dot_agents/skills", skillName, relFile);
+		const enc = path.join(
+			HOME_DIR,
+			"dot_agents/skills",
+			skillName,
+			`encrypted_${relFile}.age`,
 		);
-		const skillRefs = [
-			...rendered.matchAll(/~\/\.agents\/skills\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._/-]+)/g),
-		];
-		for (const [, skillName, relFile] of skillRefs) {
-			const plain = path.join(HOME_DIR, "dot_agents/skills", skillName, relFile);
-			const enc = path.join(
-				HOME_DIR,
-				"dot_agents/skills",
-				skillName,
-				`encrypted_${relFile}.age`,
-			);
-			assert.ok(
-				existsSync(plain) || existsSync(enc),
-				`AGENTS.md (${os}) references missing skill file: ${skillName}/${relFile}`,
-			);
-		}
-		assert.match(
-			rendered,
-			/~\/\.agents\/standards\/engineering-principles\.md/,
-			`AGENTS.md (${os}) must reference ~/.agents/standards/engineering-principles.md`,
+		assert.ok(
+			existsSync(plain) || existsSync(enc),
+			`AGENTS.md references missing skill file: ${skillName}/${relFile}`,
 		);
-		assert.match(
-			rendered,
-			/~\/\.agents\/standards\/review-gates\.md/,
-			`AGENTS.md (${os}) must reference ~/.agents/standards/review-gates.md`,
+	}
+	assert.match(
+		rendered,
+		/~\/\.agents\/standards\/engineering-principles\.md/,
+		"AGENTS.md must reference ~/.agents/standards/engineering-principles.md",
+	);
+	assert.match(
+		rendered,
+		/~\/\.agents\/standards\/review-gates\.md/,
+		"AGENTS.md must reference ~/.agents/standards/review-gates.md",
+	);
+	const stdRefs = [
+		...rendered.matchAll(/~\/\.agents\/standards\/([A-Za-z0-9._/-]+)/g),
+	];
+	for (const [, stdRel] of stdRefs) {
+		assert.ok(
+			existsSync(path.join(HOME_DIR, "dot_agents/standards", stdRel)),
+			`AGENTS.md references missing standard: ${stdRel}`,
 		);
-		const stdRefs = [
-			...rendered.matchAll(/~\/\.agents\/standards\/([A-Za-z0-9._/-]+)/g),
-		];
-		for (const [, stdRel] of stdRefs) {
-			assert.ok(
-				existsSync(path.join(HOME_DIR, "dot_agents/standards", stdRel)),
-				`AGENTS.md (${os}) references missing standard: ${stdRel}`,
-			);
-		}
 	}
 
 	assert.ok(
@@ -271,8 +299,8 @@ test("Global AGENTS.md stays lean and managed tool skills/vendor sources resolve
 		"tlipoca9-write references/shapes.md missing",
 	);
 	assert.ok(
-		existsSync(path.join(HOME_DIR, "dot_agents/skills/tlipoca9-write/scripts/executable_check.py")),
-		"tlipoca9-write scripts/executable_check.py missing",
+		existsSync(path.join(HOME_DIR, "dot_agents/skills/tlipoca9-write/scripts/executable_check.ts")),
+		"tlipoca9-write scripts/executable_check.ts missing",
 	);
 	const skillsRoot = path.join(HOME_DIR, "dot_agents/skills");
 	for (const dir of readdirSync(skillsRoot, { withFileTypes: true })) {
@@ -304,17 +332,17 @@ test("Global AGENTS.md stays lean and managed tool skills/vendor sources resolve
 		"vendor upstream.lock.json missing",
 	);
 	assert.ok(
-		existsSync(path.join(HOME_DIR, "dot_agents/vendor/executable_sync.py")),
-		"vendor executable_sync.py missing",
+		existsSync(path.join(HOME_DIR, "dot_agents/vendor/executable_sync.ts")),
+		"vendor executable_sync.ts missing",
 	);
 	const packagesToml = readFileSync(
-		path.join(HOME_DIR, ".chezmoidata/darwin/packages.toml"),
+		path.join(HOME_DIR, ".chezmoidata/packages.toml"),
 		"utf8",
 	);
-	assert.match(packagesToml, /\[darwin\.packages\.duckdb\]/, "packages.toml must declare duckdb");
+	assert.match(packagesToml, /\[packages\.duckdb\]/, "packages.toml must declare duckdb");
 });
 
-test("Agent hook and skill JSON templates render validly across OSes and point to existing scripts", () => {
+test("Agent hook and skill JSON templates render validly and point to existing scripts", () => {
 	const jsonTemplates = [
 		"home/dot_gemini/config/hooks.json.tmpl",
 		"home/dot_codex/hooks.json.tmpl",
@@ -322,103 +350,175 @@ test("Agent hook and skill JSON templates render validly across OSes and point t
 		"home/dot_gemini/config/skills.json.tmpl",
 	];
 
-	for (const os of ["darwin", "linux"] as const) {
-		for (const tmpl of jsonTemplates) {
-			const rendered = renderTemplate(tmpl, os);
-			let parsed: unknown;
-			assert.doesNotThrow(() => {
-				parsed = JSON.parse(rendered);
-			}, `${tmpl} (${os}) did not render valid JSON`);
-			assert.ok(parsed && typeof parsed === "object");
+	for (const tmpl of jsonTemplates) {
+		const rendered = renderTemplate(tmpl);
+		let parsed: unknown;
+		assert.doesNotThrow(() => {
+			parsed = JSON.parse(rendered);
+		}, `${tmpl} did not render valid JSON`);
+		assert.ok(parsed && typeof parsed === "object");
 
-			const scriptMatches = [
-				...rendered.matchAll(
-					new RegExp(`${MOCK_HOME.replace(/\//g, "\\/")}/\\.agents/scripts/([A-Za-z0-9._-]+)`, "g"),
-				),
-			];
-			for (const [, scriptName] of scriptMatches) {
-				const scriptSource = path.join(
-					HOME_DIR,
-					"dot_agents/scripts",
-					`executable_${scriptName}`,
-				);
-				assert.ok(
-					existsSync(scriptSource),
-					`${tmpl} (${os}) references missing script source: ${scriptSource}`,
-				);
-			}
+		const scriptMatches = [
+			...rendered.matchAll(
+				new RegExp(`${MOCK_HOME.replace(/\//g, "\\/")}/\\.agents/scripts/([A-Za-z0-9._-]+)`, "g"),
+			),
+		];
+		for (const [, scriptName] of scriptMatches) {
+			const scriptSource = path.join(
+				HOME_DIR,
+				"dot_agents/exact_scripts",
+				`executable_${scriptName}`,
+			);
+			assert.ok(
+				existsSync(scriptSource),
+				`${tmpl} references missing script source: ${scriptSource}`,
+			);
 		}
 	}
 
-	// Verify Antigravity and Codex both wire command-guard.mjs into PreToolUse.
+	const pathPrefix = 'PATH="/opt/homebrew/bin:/usr/local/bin:$PATH" ';
+
+	// Verify Antigravity, Codex, and Cursor wire command-guard.ts (and retained subagent-guard.mjs) with PATH-safe commands.
 	const agyHooks = JSON.parse(
-		renderTemplate("home/dot_gemini/config/hooks.json.tmpl", "darwin"),
+		renderTemplate("home/dot_gemini/config/hooks.json.tmpl"),
 	) as Record<string, { PreToolUse?: Array<{ matcher?: string; hooks?: Array<{ command?: string }> }> }>;
 	const agyPre = agyHooks["dotfiles-command-guard"]?.PreToolUse?.[0];
 	assert.ok(agyPre, "Antigravity hooks.json missing dotfiles-command-guard PreToolUse");
 	assert.match(String(agyPre.matcher), /run_command/);
 	assert.match(String(agyPre.matcher), /mcp_toolbox_shell_batch/);
-	assert.match(String(agyPre.hooks?.[0]?.command), /command-guard\.mjs agy/);
+	const agyGuardCmd = String(agyPre.hooks?.[0]?.command ?? "");
+	assert.ok(agyGuardCmd.startsWith(pathPrefix), `Antigravity command-guard missing PATH prefix: ${agyGuardCmd}`);
+	assert.match(agyGuardCmd, /command-guard\.ts agy/);
+	const agySubagentCmd = String(agyHooks["paseo-subagent-guard"]?.PreToolUse?.[0]?.hooks?.[0]?.command ?? "");
+	assert.ok(agySubagentCmd.startsWith(pathPrefix), `Antigravity subagent-guard missing PATH prefix: ${agySubagentCmd}`);
+	assert.match(agySubagentCmd, /subagent-guard\.mjs agy\/pre-tool-use/);
 
 	const codexHooks = JSON.parse(
-		renderTemplate("home/dot_codex/hooks.json.tmpl", "darwin"),
+		renderTemplate("home/dot_codex/hooks.json.tmpl"),
 	) as { hooks?: { PreToolUse?: Array<{ matcher?: string; hooks?: Array<{ command?: string }> }> } };
 	const codexPre = codexHooks.hooks?.PreToolUse?.[0];
 	assert.ok(codexPre, "Codex hooks.json missing PreToolUse");
 	assert.equal(codexPre.matcher, "^Bash$");
-	assert.match(String(codexPre.hooks?.[0]?.command), /command-guard\.mjs codex/);
+	const codexGuardCmd = String(codexPre.hooks?.[0]?.command ?? "");
+	assert.ok(codexGuardCmd.startsWith(pathPrefix), `Codex command-guard missing PATH prefix: ${codexGuardCmd}`);
+	assert.match(codexGuardCmd, /command-guard\.ts codex/);
+
+	const cursorHooks = JSON.parse(
+		renderTemplate("home/dot_cursor/hooks.json.tmpl"),
+	) as { hooks?: { preToolUse?: Array<{ command?: string }>; subagentStart?: Array<{ command?: string }> } };
+	const cursorPreCmds = (cursorHooks.hooks?.preToolUse ?? []).map((h) => String(h.command ?? ""));
+	const cursorSubagentStartCmds = (cursorHooks.hooks?.subagentStart ?? []).map((h) => String(h.command ?? ""));
+	assert.equal(cursorPreCmds.length, 2);
+	assert.equal(cursorSubagentStartCmds.length, 1);
+	for (const cmd of [...cursorPreCmds, ...cursorSubagentStartCmds]) {
+		assert.ok(cmd.startsWith(pathPrefix), `Cursor hook missing PATH prefix: ${cmd}`);
+	}
+	assert.match(cursorPreCmds[0], /command-guard\.ts cursor/);
+	assert.match(cursorPreCmds[1], /subagent-guard\.mjs cursor\/pre-tool-use/);
+	assert.match(cursorSubagentStartCmds[0], /subagent-guard\.mjs cursor\/subagent-start/);
 });
 
-test("Linux .chezmoiignore allowlist covers all cross-platform agent configs and scripts", () => {
-	const renderedIgnore = renderTemplate("home/.chezmoiignore", "linux");
-	const requiredLinuxTargets = [
-		".agents/AGENTS.md",
-		".agents/scripts/command-guard.mjs",
-		".agents/standards/engineering-principles.md",
-		".agents/standards/review-gates.md",
-		".agents/vendor/sources.json",
-		".agents/vendor/upstream.lock.json",
-		".agents/vendor/sync.py",
-		".chezmoiscripts/50-sync-agent-vendor.sh",
-		".codex/AGENTS.md",
-		".codex/hooks.json",
-		".gemini/antigravity-cli/settings.json",
-		".gemini/config/hooks.json",
-		".gemini/config/rules/AGENTS.md",
-		".gemini/config/skills.json",
-	];
-	for (const target of requiredLinuxTargets) {
-		assert.equal(
-			chezmoiIgnoreAllows(renderedIgnore, target),
-			true,
-			`Linux .chezmoiignore does not allow required target: ${target}`,
-		);
-	}
+test("macOS-only chezmoi config and ignore templates enforce fail-closed three-profile gating", () => {
+	const tmpRoot = mkdtempSync(path.join(os.tmpdir(), "dotfiles-profile-contract-"));
+	try {
+		const homeNoKey = path.join(tmpRoot, "no-key");
+		const homeWithKey = path.join(tmpRoot, "with-key");
+		mkdirSync(homeNoKey, { recursive: true });
+		mkdirSync(path.join(homeWithKey, ".config/chezmoi"), { recursive: true });
+		writeFileSync(path.join(homeWithKey, ".config/chezmoi/age.txt"), "dummy-age-identity\n");
 
-	const managedScripts = spawnSync(
-		"chezmoi",
-		[
-			"--source",
-			REPO_ROOT,
-			"managed",
-			"--include=scripts",
-			"--override-data",
-			JSON.stringify({ chezmoi: { os: "linux", homeDir: MOCK_HOME } }),
-		],
-		{ encoding: "utf8" },
-	);
-	assert.equal(managedScripts.status, 0, managedScripts.stderr);
-	const linuxScripts = new Set(
-		managedScripts.stdout
-			.split(/\r?\n/)
-			.map((line) => line.trim())
-			.filter(Boolean),
-	);
-	assert.equal(
-		linuxScripts.has(".chezmoiscripts/50-sync-agent-vendor.sh"),
-		true,
-		"Linux chezmoi managed --include=scripts must include .chezmoiscripts/50-sync-agent-vendor.sh",
-	);
+		// .chezmoi.toml.tmpl fails closed on non-macOS hosts.
+		const nonDarwin = tryRenderTemplate("home/.chezmoi.toml.tmpl", {
+			os: "linux",
+			homeDir: homeNoKey,
+			init: true,
+		});
+		assert.notEqual(nonDarwin.status, 0);
+		assert.match(nonDarwin.stderr, /macOS \(darwin\) only/);
+
+		// .chezmoi.toml.tmpl fails closed on invalid DOTFILES_WORK.
+		const invalidEnv = tryRenderTemplate("home/.chezmoi.toml.tmpl", {
+			homeDir: homeNoKey,
+			init: true,
+			env: { ...process.env, DOTFILES_WORK: "bogus" },
+		});
+		assert.notEqual(invalidEnv.status, 0);
+		assert.match(invalidEnv.stderr, /invalid DOTFILES_WORK/);
+
+		// .chezmoi.toml.tmpl fails closed on work=true without age.txt.
+		const workWithoutKey = tryRenderTemplate("home/.chezmoi.toml.tmpl", {
+			homeDir: homeNoKey,
+			init: true,
+			env: { ...process.env, DOTFILES_WORK: "1" },
+		});
+		assert.notEqual(workWithoutKey.status, 0);
+		assert.match(workWithoutKey.stderr, /work=true requires/);
+
+		// .chezmoi.toml.tmpl renders cleanly with no age key (work = false) and never caches hasAgeKey.
+		const envUnset = { ...process.env };
+		delete envUnset.DOTFILES_WORK;
+		const renderedNoKeyToml = renderTemplate("home/.chezmoi.toml.tmpl", {
+			homeDir: homeNoKey,
+			init: true,
+			env: envUnset,
+		});
+		assert.match(renderedNoKeyToml, /encryption = "age"/);
+		assert.match(renderedNoKeyToml, /\[data\]\n  work = false/);
+		assert.doesNotMatch(renderedNoKeyToml, /hasAgeKey/);
+
+		// .chezmoiignore fails closed when [data].work is missing.
+		const missingWork = tryRenderTemplate("home/.chezmoiignore", {
+			homeDir: homeNoKey,
+			extraData: {},
+		});
+		assert.notEqual(missingWork.status, 0);
+		assert.match(missingWork.stderr, /missing chezmoi data key 'work'/);
+
+		// .chezmoiignore fails closed when work=true and age.txt is absent.
+		const ignoreWorkNoKey = tryRenderTemplate("home/.chezmoiignore", {
+			homeDir: homeNoKey,
+			extraData: { work: true },
+		});
+		assert.notEqual(ignoreWorkNoKey.status, 0);
+		assert.match(ignoreWorkNoKey.stderr, /work=true requires/);
+
+		// Profile 1 (no age key, work=false): hides personal secrets, 90-verify-ssh.sh, .work, and work targets.
+		const ignoreProfile1 = renderTemplate("home/.chezmoiignore", {
+			homeDir: homeNoKey,
+			extraData: { work: false },
+		});
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile1, ".work/mcp.toml.age"), false);
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile1, ".ssh/id_ed25519"), false);
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile1, ".config/firecrawl/api-key"), false);
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile1, ".chezmoiscripts/90-verify-ssh.sh"), false);
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile1, ".config/mcphub/config.json"), false);
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile1, ".agents/skills/context-agentruntime/SKILL.md"), false);
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile1, ".agents/AGENTS.md"), true);
+
+		// Profile 2 (age key, work=false): allows personal secrets & 90-verify-ssh.sh, hides work targets.
+		const ignoreProfile2 = renderTemplate("home/.chezmoiignore", {
+			homeDir: homeWithKey,
+			extraData: { work: false },
+		});
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile2, ".work/mcp.toml.age"), false);
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile2, ".ssh/id_ed25519"), true);
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile2, ".config/firecrawl/api-key"), true);
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile2, ".chezmoiscripts/90-verify-ssh.sh"), true);
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile2, ".config/mcphub/config.json"), false);
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile2, ".agents/skills/context-agentruntime/SKILL.md"), false);
+
+		// Profile 3 (age key, work=true): allows work targets while keeping .work/** ignored.
+		const ignoreProfile3 = renderTemplate("home/.chezmoiignore", {
+			homeDir: homeWithKey,
+			extraData: { work: true },
+		});
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile3, ".work/mcp.toml.age"), false);
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile3, ".chezmoiscripts/90-verify-ssh.sh"), true);
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile3, ".config/mcphub/config.json"), true);
+		assert.equal(chezmoiIgnoreAllows(ignoreProfile3, ".agents/skills/context-agentruntime/SKILL.md"), true);
+	} finally {
+		rmSync(tmpRoot, { recursive: true, force: true });
+	}
 });
 
 test("README home/.chezmoi* paths and command guard reference match the repository", () => {
@@ -430,16 +530,16 @@ test("README home/.chezmoi* paths and command guard reference match the reposito
 			`README.md references nonexistent path: ${relPath}`,
 		);
 	}
-	assert.match(readme, /command-guard\.mjs/);
+	assert.match(readme, /command-guard\.ts/);
 });
 
 test("Shell-executing toolbox MCP tools stay wired to Antigravity hooks and command-guard", () => {
 	const mcpToml = readFileSync(path.join(HOME_DIR, ".chezmoidata/mcp.toml"), "utf8");
-	assert.match(mcpToml, /\[mcp\.shared\.toolbox\]/);
+	assert.match(mcpToml, /\[mcp\.servers\.toolbox\]/);
 	assert.match(mcpToml, /"shell_batch"/);
 
 	const agyHooks = JSON.parse(
-		renderTemplate("home/dot_gemini/config/hooks.json.tmpl", "darwin"),
+		renderTemplate("home/dot_gemini/config/hooks.json.tmpl"),
 	) as Record<string, { PreToolUse?: Array<{ matcher?: string }> }>;
 	const matcher = agyHooks["dotfiles-command-guard"]?.PreToolUse?.[0]?.matcher ?? "";
 	const matcherRe = new RegExp(matcher);
@@ -450,7 +550,7 @@ test("Shell-executing toolbox MCP tools stay wired to Antigravity hooks and comm
 		"command-guard matcher must cover mcp_toolbox_shell_batch",
 	);
 
-	const guardScript = path.join(HOME_DIR, "dot_agents/scripts/executable_command-guard.mjs");
+	const guardScript = path.join(HOME_DIR, "dot_agents/exact_scripts/executable_command-guard.ts");
 	const res = spawnSync("node", [guardScript, "agy"], {
 		input: JSON.stringify({
 			toolCall: {
@@ -469,6 +569,9 @@ test("Retired tool and skill names stay absent from managed configs, skills, and
 	const retiredPatterns: Array<{ label: string; re: RegExp }> = [
 		{ label: "mcp_agy-fast", re: /\bmcp_agy-fast\b/ },
 		{ label: "agy-fast", re: /\bagy-fast\b/ },
+		{ label: "pi-lens", re: /\bpi-lens\b/ },
+		{ label: "mcp-http-bearer-bridge", re: /\bmcp-http-bearer-bridge\b/ },
+		{ label: "terminal-convergence", re: /\bterminal-convergence\b/ },
 		{ label: "skill-retro", re: /\bskill-retro\b/ },
 		{ label: "deliverable-convergence", re: /\bdeliverable-convergence\b/ },
 		{ label: "dataq", re: /\bdataq\b/ },
@@ -480,7 +583,7 @@ test("Retired tool and skill names stay absent from managed configs, skills, and
 		path.join(REPO_ROOT, "AGENTS.md"),
 		path.join(REPO_ROOT, "README.md"),
 		path.join(HOME_DIR, "dot_gemini/config/hooks.json.tmpl"),
-		path.join(HOME_DIR, "dot_agents/scripts/executable_command-guard.mjs"),
+		path.join(HOME_DIR, "dot_agents/exact_scripts/executable_command-guard.ts"),
 		...collectSelfAuthoredSkillMarkdownFiles(),
 		...walkMarkdownFiles(path.join(HOME_DIR, "dot_agents/standards")),
 	];
@@ -494,7 +597,7 @@ test("Retired tool and skill names stay absent from managed configs, skills, and
 	}
 });
 
-test("Vendor references resolve cleanly and executable_check.py enforces Markdown structure", () => {
+test("Vendor references resolve cleanly and executable_check.ts enforces Markdown structure", () => {
 	const sources = JSON.parse(
 		readFileSync(path.join(HOME_DIR, "dot_agents/vendor/sources.json"), "utf8"),
 	) as { packs: Array<{ name: string }> };
@@ -540,28 +643,28 @@ test("Vendor references resolve cleanly and executable_check.py enforces Markdow
 
 	const checkScript = path.join(
 		HOME_DIR,
-		"dot_agents/skills/tlipoca9-write/scripts/executable_check.py",
+		"dot_agents/skills/tlipoca9-write/scripts/executable_check.ts",
 	);
 	const gateRes = spawnSync(
-		"uv",
-		["run", checkScript, path.join(REPO_ROOT, "AGENTS.md"), path.join(REPO_ROOT, "README.md"), ...mdFiles],
+		process.execPath,
+		[checkScript, path.join(REPO_ROOT, "AGENTS.md"), path.join(REPO_ROOT, "README.md"), ...mdFiles],
 		{ encoding: "utf8" },
 	);
-	assert.equal(gateRes.status, 0, `executable_check.py failed:\n${gateRes.stdout}${gateRes.stderr}`);
+	assert.equal(gateRes.status, 0, `executable_check.ts failed:\n${gateRes.stdout}${gateRes.stderr}`);
 
-	const inlinePipeOk = spawnSync("uv", ["run", checkScript, "-"], {
+	const inlinePipeOk = spawnSync(process.execPath, [checkScript, "-"], {
 		input: "| Key | Value |\n| --- | --- |\n| expr | `a|b|c` |\n",
 		encoding: "utf8",
 	});
 	assert.equal(
 		inlinePipeOk.status,
 		0,
-		`executable_check.py should allow pipes inside inline code:\n${inlinePipeOk.stdout}${inlinePipeOk.stderr}`,
+		`executable_check.ts should allow pipes inside inline code:\n${inlinePipeOk.stdout}${inlinePipeOk.stderr}`,
 	);
 
-	const badTable = spawnSync("uv", ["run", checkScript, "-"], {
+	const badTable = spawnSync(process.execPath, [checkScript, "-"], {
 		input: "| A | B |\n| --- | --- |\n| only-one |\n",
 		encoding: "utf8",
 	});
-	assert.equal(badTable.status, 1, "executable_check.py must fail on malformed table row");
+	assert.equal(badTable.status, 1, "executable_check.ts must fail on malformed table row");
 });

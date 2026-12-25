@@ -1,6 +1,6 @@
 ---
 name: git-repos
-description: Clone git repositories from any host (github.com, git.woa.com, ...) into ./.local/<host>/ for reading. Use whenever a task needs to research, analyze, or cite the source code of a remote repository.
+description: Clone git repositories from any host (github.com, git.example.com, ...) into ./.local/<host>/ for reading. Use whenever a task needs to research, analyze, or cite the source code of a remote repository.
 ---
 
 Read source from a local clone under the current working directory, never from web-rendered repository pages.
@@ -16,7 +16,7 @@ Read source from a local clone under the current working directory, never from w
 | Remote | Clone directory |
 |---|---|
 | `https://github.com/mattpocock/skills.git` | `./.local/github.com/mattpocock/skills/` |
-| `git@git.woa.com:group/subgroup/repo.git` | `./.local/git.woa.com/group/subgroup/repo/` |
+| `git@git.example.com:group/subgroup/repo.git` | `./.local/git.example.com/group/subgroup/repo/` |
 
 ## Steps
 
