@@ -233,11 +233,34 @@ test("Global AGENTS.md stays lean and managed tool skills/vendor sources resolve
 				`AGENTS.md (${os}) references missing skill file: ${skillName}/${relFile}`,
 			);
 		}
+		assert.match(
+			rendered,
+			/~\/\.agents\/standards\/engineering-principles\.md/,
+			`AGENTS.md (${os}) must reference ~/.agents/standards/engineering-principles.md`,
+		);
+		assert.match(
+			rendered,
+			/~\/\.agents\/standards\/review-gates\.md/,
+			`AGENTS.md (${os}) must reference ~/.agents/standards/review-gates.md`,
+		);
+		const stdRefs = [
+			...rendered.matchAll(/~\/\.agents\/standards\/([A-Za-z0-9._/-]+)/g),
+		];
+		for (const [, stdRel] of stdRefs) {
+			assert.ok(
+				existsSync(path.join(HOME_DIR, "dot_agents/standards", stdRel)),
+				`AGENTS.md (${os}) references missing standard: ${stdRel}`,
+			);
+		}
 	}
 
 	assert.ok(
-		existsSync(path.join(HOME_DIR, "dot_agents/standards/terminal-convergence.md")),
-		"shared standard terminal-convergence.md missing",
+		existsSync(path.join(HOME_DIR, "dot_agents/standards/engineering-principles.md")),
+		"shared standard engineering-principles.md missing",
+	);
+	assert.ok(
+		existsSync(path.join(HOME_DIR, "dot_agents/standards/review-gates.md")),
+		"shared standard review-gates.md missing",
 	);
 	assert.ok(
 		existsSync(path.join(HOME_DIR, "dot_agents/skills/tlipoca9-write/SKILL.md")),
@@ -351,7 +374,8 @@ test("Linux .chezmoiignore allowlist covers all cross-platform agent configs and
 	const requiredLinuxTargets = [
 		".agents/AGENTS.md",
 		".agents/scripts/command-guard.mjs",
-		".agents/standards/terminal-convergence.md",
+		".agents/standards/engineering-principles.md",
+		".agents/standards/review-gates.md",
 		".agents/vendor/sources.json",
 		".agents/vendor/upstream.lock.json",
 		".agents/vendor/sync.py",

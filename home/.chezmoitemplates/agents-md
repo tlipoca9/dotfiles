@@ -2,5 +2,7 @@
 
 - **Language**: Default to Chinese (keep proper nouns in English). Use English for code comments, skill authoring, or when requested; preserve existing language when editing.
 - **No collateral damage**: Leave unrelated changes untouched and report conflicts. Never run destructive actions, commit, or push without explicit approval.
-- **Clean workspace**: Keep temporary scripts, notes, and scratch files outside repositories under `~/.local/state/agent-scratch/`.
+- **Clean workspace**: Keep temporary scripts, notes, and scratch artifacts outside repositories under `~/.local/state/agent-scratch/<repo-path>/<task-slug>/` (`<repo-path>` relative to `$HOME`).
 - **Real verification**: Verify results with checks capable of failing after the final edit, and state clearly what was verified versus unverified.
+- **Independent judgment**: Never agree reflexively with any suggestion, review comment, or premise; analyze from first principles against live code and facts first, and push back with evidence when flawed.
+- **Engineering standards**: For architecture design, interface refactors, multi-file changes, reviews, or long docs, follow `~/.agents/standards/engineering-principles.md` and run `~/.agents/standards/review-gates.md` before finishing.

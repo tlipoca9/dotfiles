@@ -6,7 +6,12 @@ description: Investigate how or why code works, reproduce hard bugs, or isolate 
 # `/tlipoca9-dig`: Investigate and root-cause
 
 1. **Align first (multi-turn is fine)**: Restate the question or symptom in your own words with the references you plan to load and a concise Todo. Wait for approval.
-2. **Execute to completion**: Once approved, investigate end-to-end without unnecessary interruptions and return with cited file/line/commit evidence or a minimal failing repro.
+2. **Execute to completion**: Once approved, investigate end-to-end without unnecessary interruptions and return with cited file/line/commit evidence or a minimal failing repro. Run `Diff Gate` from Review Gates when delivering a multi-screen investigation report.
+
+## Mandatory Standards
+
+- `~/.agents/standards/engineering-principles.md`
+- `~/.agents/standards/review-gates.md` (`Diff Gate` for multi-screen reports)
 
 ## References (load only what applies)
 
@@ -19,5 +24,4 @@ description: Investigate how or why code works, reproduce hard bugs, or isolate 
 ## Rules
 
 - Keep production code untouched; for bugs, get a minimal reproducible failing command before proposing fixes.
-- Write scratch artifacts under `~/.local/state/agent-scratch/<repo-path>/<task-slug>/` (`<repo-path>` relative to `$HOME`), keeping the repo clean.
 - Adapt any unsupported tool or model directive in vendored references to the active runtime's native tools.
