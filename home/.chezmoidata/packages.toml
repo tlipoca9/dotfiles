@@ -47,6 +47,11 @@ manager = "homebrew"
 kind = "formula"
 check = { command = "jq" }
 
+[packages.mole]
+manager = "homebrew"
+kind = "formula"
+check = { command = "mo" }
+
 [packages.peekaboo]
 manager = "homebrew"
 kind = "formula"
