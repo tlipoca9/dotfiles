@@ -27,7 +27,7 @@ function buildSampleCatalog(): MergedCatalog {
 				"keyed-tool": {
 					command: ".local/bin/keyed-tool",
 					requiresAgeKey: true,
-					clients: ["antigravity", "pi-roam"],
+					clients: ["antigravity", "pi-roam", "paseo-mcp"],
 				},
 			},
 		},
@@ -408,7 +408,143 @@ test("Pi Roam projection strips disallowed fields, preserves enabled boolean, wr
 	assert.equal("keyed-tool" in parsedNoKey.mcpServers, false);
 });
 
-test("all 5 harnesses uniformly expand ~/ in stdio args and stay idempotent from empty input", () => {
+test("Paseo MCP projection preserves enabled/custom entries, wraps Bearer HTTP via mcp-gateway --passthrough, and gates requiresAgeKey", () => {
+	const catalog = buildSampleCatalog();
+	const existing = JSON.stringify({
+		mcpServers: {
+			"legacy-work": { url: "https://old.example.test/mcp" },
+			"docs-http": {
+				url: "https://docs.example.test/mcp",
+				headers: { Authorization: "Bearer stale" },
+				enabled: false,
+			},
+			"custom-external": {
+				url: "http://127.0.0.1:9000/mcp",
+				headers: { "X-Custom": "1" },
+			},
+		},
+	});
+
+	const first = projectMcpConfig({
+		client: "paseo-mcp",
+		existingText: existing,
+		catalog,
+		tokens: {},
+		hasAgeKey: true,
+		homeDir: MOCK_HOME,
+	});
+	const second = projectMcpConfig({
+		client: "paseo-mcp",
+		existingText: first,
+		catalog,
+		tokens: {},
+		hasAgeKey: true,
+		homeDir: MOCK_HOME,
+	});
+	assert.equal(second, first);
+
+	const parsed = JSON.parse(first) as {
+		managedServers: string[];
+		mcpServers: Record<string, Record<string, unknown>>;
+	};
+	assert.equal("legacy-work" in parsed.mcpServers, false);
+	assert.deepEqual(parsed.managedServers, [
+		"docs-http",
+		"hub-lazy",
+		"keyed-tool",
+		"local-tool",
+		"open-http",
+		"wiki-http",
+	]);
+	assert.deepEqual(parsed.mcpServers["custom-external"], {
+		url: "http://127.0.0.1:9000/mcp",
+		headers: { "X-Custom": "1" },
+	});
+	assert.deepEqual(parsed.mcpServers["keyed-tool"], {
+		command: `${MOCK_HOME}/.local/bin/keyed-tool`,
+	});
+	// Managed HTTP Bearer server strips any stale Authorization header and uses mcp-gateway --passthrough
+	assert.deepEqual(parsed.mcpServers["docs-http"], {
+		enabled: false,
+		command: `${MOCK_HOME}/.local/bin/mcp-gateway`,
+		args: [
+			"--passthrough",
+			"--url",
+			"https://docs.example.test/mcp",
+			"--token-file",
+			`${MOCK_HOME}/.config/docs-token.txt`,
+		],
+	});
+	assert.equal("headers" in (parsed.mcpServers["docs-http"] ?? {}), false);
+	assert.deepEqual(parsed.mcpServers["open-http"], {
+		url: "https://open.example.test/mcp",
+	});
+
+	// Downgrading from Profile 3 (work + age key) to Profile 1 (personal only, no age key)
+	// removes previously managed work servers and keyed-tool while preserving manual custom servers.
+	const personalOnlyCatalog = parseMergedCatalog({
+		personalCatalog: {
+			retired: ["legacy-personal"],
+			servers: {
+				"local-tool": {
+					command: ".local/bin/local-tool",
+				},
+				"keyed-tool": {
+					command: ".local/bin/keyed-tool",
+					requiresAgeKey: true,
+					clients: ["antigravity", "pi-roam", "paseo-mcp"],
+				},
+			},
+		},
+	});
+	const downgraded = projectMcpConfig({
+		client: "paseo-mcp",
+		existingText: first,
+		catalog: personalOnlyCatalog,
+		tokens: {},
+		hasAgeKey: false,
+		homeDir: MOCK_HOME,
+	});
+	const parsedDowngraded = JSON.parse(downgraded) as {
+		managedServers: string[];
+		mcpServers: Record<string, Record<string, unknown>>;
+	};
+	assert.deepEqual(parsedDowngraded.managedServers, ["local-tool"]);
+	assert.deepEqual(Object.keys(parsedDowngraded.mcpServers).sort(), [
+		"custom-external",
+		"local-tool",
+	]);
+	assert.equal("keyed-tool" in parsedDowngraded.mcpServers, false);
+	assert.equal("docs-http" in parsedDowngraded.mcpServers, false);
+	assert.equal("hub-lazy" in parsedDowngraded.mcpServers, false);
+	assert.equal("wiki-http" in parsedDowngraded.mcpServers, false);
+	assert.equal("open-http" in parsedDowngraded.mcpServers, false);
+	assert.deepEqual(parsedDowngraded.mcpServers["custom-external"], {
+		url: "http://127.0.0.1:9000/mcp",
+		headers: { "X-Custom": "1" },
+	});
+
+	// Malformed existing JSON must fail closed without echoing raw secret fragments
+	assert.throws(
+		() =>
+			projectMcpConfig({
+				client: "paseo-mcp",
+				existingText: '{"mcpServers": {"x": {"headers": {"Authorization": "Bearer secret_leak_999"',
+				catalog: personalOnlyCatalog,
+				tokens: {},
+				hasAgeKey: false,
+				homeDir: MOCK_HOME,
+			}),
+		(err: unknown) => {
+			assert.ok(err instanceof Error);
+			assert.match(err.message, /not valid JSON/);
+			assert.equal(err.message.includes("secret_leak_999"), false);
+			return true;
+		},
+	);
+});
+
+test("all MCP projection targets uniformly expand ~/ in stdio args and stay idempotent from empty input", () => {
 	const catalog = buildSampleCatalog();
 
 	for (const client of CLIENT_IDS) {

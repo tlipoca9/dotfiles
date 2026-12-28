@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+exec node {{ joinPath .chezmoi.workingTree "lib/projector/src/cli.ts" | quote }} --mcp --client paseo-mcp 3<<'__CHEZMOI_PAYLOAD__'
+{{ template "mcp-projector-payload" . }}
+__CHEZMOI_PAYLOAD__

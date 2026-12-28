@@ -4,6 +4,7 @@ export const CLIENT_IDS = [
 	"codex",
 	"pi-cli",
 	"pi-roam",
+	"paseo-mcp",
 ] as const;
 
 export type ClientId = (typeof CLIENT_IDS)[number];

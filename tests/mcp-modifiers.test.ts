@@ -470,6 +470,62 @@ test("All 5 MCP modifier trampolines project personal servers cleanly, gate fire
 				command: `${homeWithKey}/.local/bin/firecrawl-mcp`,
 			});
 		});
+
+		await t.test("Paseo MCP trampoline", () => {
+			const input = JSON.stringify(
+				{
+					mcpServers: {
+						toolbox: {
+							command: "/stale/toolbox",
+							enabled: false,
+						},
+						"custom-paseo-mcp": { url: "http://127.0.0.1:8787/mcp" },
+					},
+				},
+				null,
+				2,
+			);
+
+			const outNoKey = runTrampoline(
+				"home/dot_config/paseo-mcp/modify_private_servers.json.tmpl",
+				input,
+				{ homeDir: homeNoKey, work: false },
+			);
+			const parsedNoKey = JSON.parse(outNoKey) as {
+				mcpServers: Record<string, Record<string, unknown>>;
+			};
+			assert.deepEqual(parsedNoKey.mcpServers.toolbox, {
+				enabled: false,
+				command: `${homeNoKey}/.local/bin/toolbox-mcp`,
+			});
+			assert.deepEqual(parsedNoKey.mcpServers.peekaboo, {
+				command: `${homeNoKey}/.local/bin/peekaboo-mcp`,
+			});
+			assert.equal("firecrawl" in parsedNoKey.mcpServers, false);
+			assert.deepEqual(parsedNoKey.mcpServers["custom-paseo-mcp"], {
+				url: "http://127.0.0.1:8787/mcp",
+			});
+
+			const outWithKey = runTrampoline(
+				"home/dot_config/paseo-mcp/modify_private_servers.json.tmpl",
+				input,
+				{ homeDir: homeWithKey, work: false },
+			);
+			assert.equal(
+				runTrampoline(
+					"home/dot_config/paseo-mcp/modify_private_servers.json.tmpl",
+					outWithKey,
+					{ homeDir: homeWithKey, work: false },
+				),
+				outWithKey,
+			);
+			const parsedWithKey = JSON.parse(outWithKey) as {
+				mcpServers: Record<string, Record<string, unknown>>;
+			};
+			assert.deepEqual(parsedWithKey.mcpServers.firecrawl, {
+				command: `${homeWithKey}/.local/bin/firecrawl-mcp`,
+			});
+		});
 	} finally {
 		rmSync(homeNoKey, { recursive: true, force: true });
 		rmSync(homeWithKey, { recursive: true, force: true });
@@ -506,6 +562,7 @@ test("Encrypted work overlay files exist as age ciphertexts and respect three-pr
 			".local/lib/toolbox-mcp/main.ts",
 			".config/pi/AGENTS.md",
 			".config/pi/server/default/mcp.json",
+			".config/paseo-mcp/servers.json",
 		]) {
 			assert.equal(personalNoKey.has(target), true, `Expected ${target} in Profile 1`);
 			assert.equal(personalWithKey.has(target), true, `Expected ${target} in Profile 2`);

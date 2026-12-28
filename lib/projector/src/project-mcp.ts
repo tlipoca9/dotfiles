@@ -101,9 +101,9 @@ function parseJsonConfig(
 	} else {
 		try {
 			parsed = JSON.parse(existingText);
-		} catch (error) {
-			const detail = error instanceof Error ? error.message : String(error);
-			throw new Error(`${clientLabel} MCP config is not valid JSON: ${detail}`);
+		} catch {
+			// Omit raw JSON.parse details so malformed secret fields cannot echo to stderr.
+			throw new Error(`${clientLabel} MCP config is not valid JSON`);
 		}
 	}
 	if (!isPlainObject(parsed)) {
@@ -296,7 +296,7 @@ function mergePiCliServer(
 	return server;
 }
 
-function mergePiRoamServer(
+function mergeGatewayBackedServer(
 	existing: unknown,
 	spec: ServerSpec,
 	homeDir: string,
@@ -337,6 +337,24 @@ function validateProvidedTokens(tokens: Readonly<Record<string, string>>): void 
 	}
 }
 
+function getExistingManagedServers(
+	config: Record<string, unknown>,
+	clientLabel: string,
+): readonly string[] {
+	if (config.managedServers === undefined) {
+		return [];
+	}
+	if (
+		!Array.isArray(config.managedServers) ||
+		!config.managedServers.every((entry) => typeof entry === "string")
+	) {
+		throw new Error(
+			`${clientLabel} MCP config field "managedServers" must be an array of strings`,
+		);
+	}
+	return config.managedServers;
+}
+
 export function projectMcpConfig(options: ProjectMcpOptions): string {
 	if (!isClientId(options.client)) {
 		throw new Error(`Unsupported MCP client ID: ${String(options.client)}`);
@@ -373,14 +391,25 @@ export function projectMcpConfig(options: ProjectMcpOptions): string {
 		cursor: "Cursor",
 		"pi-cli": "Pi CLI",
 		"pi-roam": "Pi Roam",
+		"paseo-mcp": "Paseo MCP",
 	} as const;
 	const label = clientLabels[options.client];
 
 	const config = parseJsonConfig(options.existingText, label);
 	const servers = getExistingMcpServers(config, label);
+	const previouslyManaged =
+		options.client === "paseo-mcp"
+			? getExistingManagedServers(config, label)
+			: [];
+	const activeNameSet = new Set(activeServers.map(([name]) => name));
 
 	for (const name of removedNames) {
 		delete servers[name];
+	}
+	for (const name of previouslyManaged) {
+		if (!activeNameSet.has(name)) {
+			delete servers[name];
+		}
 	}
 
 	for (const [name, spec] of activeServers) {
@@ -408,11 +437,15 @@ export function projectMcpConfig(options: ProjectMcpOptions): string {
 				servers[name] = mergePiCliServer(existing, spec, homeDir);
 				break;
 			case "pi-roam":
-				servers[name] = mergePiRoamServer(existing, spec, homeDir);
+			case "paseo-mcp":
+				servers[name] = mergeGatewayBackedServer(existing, spec, homeDir);
 				break;
 		}
 	}
 
 	config.mcpServers = servers;
+	if (options.client === "paseo-mcp") {
+		config.managedServers = [...activeNameSet].sort((a, b) => a.localeCompare(b));
+	}
 	return `${JSON.stringify(config, null, 2)}\n`;
 }

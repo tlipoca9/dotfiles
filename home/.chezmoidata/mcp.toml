@@ -15,5 +15,5 @@ command = ".local/bin/peekaboo-mcp"
 
 [mcp.servers.firecrawl]
 command = ".local/bin/firecrawl-mcp"
-clients = ["antigravity", "pi-roam"]
+clients = ["antigravity", "pi-roam", "paseo-mcp"]
 requires_age_key = true

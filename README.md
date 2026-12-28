@@ -116,7 +116,7 @@ dotfiles/
 │   ├── .work/                    #   never deployed directly; encrypted mcp.toml.age work catalog
 │   ├── .chezmoiscripts/          #   bare-Mac bootstrap + run_onchange_after_* TS trampolines
 │   ├── dot_agents/               #   AGENTS.md, standards/, vendor/ (sync.ts), exact_scripts/ (command-guard.ts, sync-router-skill.ts), skills/
-│   ├── dot_config/               #   ghostty, starship, Pi Roam (AGENTS.md + MCP), encrypted secrets & work zsh
+│   ├── dot_config/               #   ghostty, starship, Pi Roam (AGENTS.md + MCP), paseo-mcp registry, encrypted secrets & work zsh
 │   ├── dot_gemini/               #   Antigravity (AGENTS.md, hooks, skills.json, MCP)
 │   ├── dot_codex/                #   Codex (AGENTS.md, hooks, config.toml MCP)
 │   ├── dot_cursor/               #   Cursor (hooks, MCP)
@@ -144,13 +144,15 @@ dotfiles/
   `~/.gemini/config/rules/AGENTS.md`, `~/.codex/AGENTS.md`,
   `~/.pi/agent/AGENTS.md`, and `~/.config/pi/AGENTS.md` (Pi Roam). Cursor uses
   an account-level User Rule pointing to `~/.agents/AGENTS.md`.
-- **5-harness MCP projection**: `home/.chezmoidata/mcp.toml` declares personal
-  servers (`toolbox`, `peekaboo`, and age-key-gated `firecrawl` for Antigravity
-  and Pi Roam). When `work=true`, `home/.chezmoitemplates/mcp-projector-payload`
-  decrypts `home/.work/mcp.toml.age` and merges work servers into the same
-  catalog. Each harness `modify_*` trampoline streams the JSON payload on fd 3
-  to `lib/projector/src/cli.ts`, preserving unrelated settings and custom
-  servers while validating Codex TOML strictly via Homebrew `bun` (`Bun.TOML`).
+- **MCP projection**: `home/.chezmoidata/mcp.toml` declares personal
+  servers (`toolbox`, `peekaboo`, and age-key-gated `firecrawl` for Antigravity,
+  Pi Roam, and `paseo-mcp`). When `work=true`,
+  `home/.chezmoitemplates/mcp-projector-payload` decrypts
+  `home/.work/mcp.toml.age` and merges work servers into the same catalog. Each
+  target `modify_*` trampoline (5 harnesses plus
+  `~/.config/paseo-mcp/servers.json`) streams the JSON payload on fd 3 to
+  `lib/projector/src/cli.ts`, preserving unrelated settings and custom servers
+  while validating Codex TOML strictly via Homebrew `bun` (`Bun.TOML`).
 - **Stateless command guard**: `home/dot_agents/exact_scripts/executable_command-guard.ts`
   deploys to `~/.agents/scripts/command-guard.ts` and runs in Antigravity
   (`run_command`, `mcp_toolbox_shell_batch`), Codex (`Bash`), Cursor

@@ -7,10 +7,12 @@ import {
 	mkdtempSync,
 	readFileSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { parseMergedCatalog, projectMcpConfig } from "../../lib/projector/src/index.ts";
 import {
 	decodeChezmoiHomeFile,
 	listGitScanFiles,
@@ -449,6 +451,26 @@ function verifyProfile1ColdStartApply(
 		assert.ok(piRoamServers?.peekaboo, "Pi Roam missing peekaboo MCP");
 		assert.equal("firecrawl" in piRoamServers, false, "Profile 1 Pi Roam must omit firecrawl");
 
+		const paseoMcpPath = path.join(tempHome, ".config/paseo-mcp/servers.json");
+		assert.equal(
+			statSync(paseoMcpPath).mode & 0o777,
+			0o600,
+			"Profile 1 Paseo MCP servers.json must have 0600 permissions",
+		);
+		const paseoMcp = parseJsonObject(
+			paseoMcpPath,
+			"Profile 1 Paseo MCP servers.json",
+		);
+		const paseoMcpServers = paseoMcp.mcpServers as Record<string, unknown>;
+		assert.ok(paseoMcpServers?.toolbox, "Paseo MCP missing toolbox MCP");
+		assert.ok(paseoMcpServers?.peekaboo, "Paseo MCP missing peekaboo MCP");
+		assert.equal("firecrawl" in paseoMcpServers, false, "Profile 1 Paseo MCP must omit firecrawl");
+		assert.deepEqual(
+			paseoMcp.managedServers,
+			["peekaboo", "toolbox"],
+			"Profile 1 Paseo MCP must record managedServers ownership",
+		);
+
 		const codexToml = parseTomlStrict(
 			readFileSync(path.join(tempHome, ".codex/config.toml"), "utf8"),
 			"Profile 1 Codex config.toml",
@@ -557,6 +579,91 @@ function verifyProfile2McpProjection(repoRoot: string): void {
 			path.join(homeWithKey, ".local/bin/firecrawl-mcp"),
 			"Profile 2 Pi Roam must emit firecrawl",
 		);
+
+		const paseoMcpOut = runModifierTrampoline(
+			repoRoot,
+			"home/dot_config/paseo-mcp/modify_private_servers.json.tmpl",
+			homeWithKey,
+			"{}",
+			false,
+		);
+		const paseoMcpParsed = JSON.parse(paseoMcpOut) as {
+			mcpServers: Record<string, { command?: string }>;
+		};
+		assert.equal(
+			paseoMcpParsed.mcpServers.firecrawl?.command,
+			path.join(homeWithKey, ".local/bin/firecrawl-mcp"),
+			"Profile 2 Paseo MCP must emit firecrawl",
+		);
+
+		// Synthetic Profile 3 (work=true) -> Profile 1 (work=false, no age key) downgrade must
+		// purge all previously projected work servers and firecrawl while retaining manual servers.
+		const workCatalog = parseMergedCatalog({
+			personalCatalog: {
+				servers: {
+					toolbox: { command: ".local/bin/toolbox-mcp" },
+					peekaboo: { command: ".local/bin/peekaboo-mcp" },
+					firecrawl: {
+						command: ".local/bin/firecrawl-mcp",
+						clients: ["antigravity", "pi-roam", "paseo-mcp"],
+						requires_age_key: true,
+					},
+				},
+			},
+			workCatalog: {
+				servers: {
+					"work-hub": {
+						command: ".local/bin/mcp-gateway",
+						args: ["--config", "~/.config/work-hub/config.json"],
+					},
+					"work-http": {
+						url: "https://work.example.test/mcp",
+						auth: { kind: "bearer", tokenFile: ".config/work-token.txt" },
+					},
+				},
+			},
+		});
+		const personalCatalog = parseMergedCatalog({
+			personalCatalog: {
+				servers: {
+					toolbox: { command: ".local/bin/toolbox-mcp" },
+					peekaboo: { command: ".local/bin/peekaboo-mcp" },
+					firecrawl: {
+						command: ".local/bin/firecrawl-mcp",
+						clients: ["antigravity", "pi-roam", "paseo-mcp"],
+						requires_age_key: true,
+					},
+				},
+			},
+		});
+		const profile3Out = projectMcpConfig({
+			client: "paseo-mcp",
+			existingText: JSON.stringify({
+				mcpServers: {
+					"manual-local": { command: "/usr/local/bin/manual-mcp" },
+				},
+			}),
+			catalog: workCatalog,
+			tokens: {},
+			hasAgeKey: true,
+			homeDir: homeWithKey,
+		});
+		const profile1Downgraded = JSON.parse(
+			projectMcpConfig({
+				client: "paseo-mcp",
+				existingText: profile3Out,
+				catalog: personalCatalog,
+				tokens: {},
+				hasAgeKey: false,
+				homeDir: homeWithKey,
+			}),
+		) as { managedServers: string[]; mcpServers: Record<string, unknown> };
+		assert.deepEqual(profile1Downgraded.managedServers, ["peekaboo", "toolbox"]);
+		assert.deepEqual(Object.keys(profile1Downgraded.mcpServers).sort(), [
+			"manual-local",
+			"peekaboo",
+			"toolbox",
+		]);
 
 		const codexOut = runModifierTrampoline(
 			repoRoot,
