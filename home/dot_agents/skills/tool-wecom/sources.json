@@ -1,0 +1,27 @@
+{
+  "sources": [
+    {
+      "repo": "https://github.com/WecomTeam/wecom-cli.git",
+      "ref": "HEAD",
+      "prefix": false,
+      "skills": [
+        "skills/wecomcli-shared",
+        "skills/wecomcli-smartpage",
+        "skills/wecomcli-doc-manage",
+        "skills/wecomcli-doc",
+        "skills/wecomcli-sheet",
+        "skills/wecomcli-smartsheet",
+        "skills/wecomcli-pptx",
+        "skills/wecomcli-media",
+        "skills/wecomcli-disk",
+        "skills/wecomcli-email",
+        "skills/wecomcli-message",
+        "skills/wecomcli-calendar",
+        "skills/wecomcli-meeting",
+        "skills/wecomcli-todo",
+        "skills/wecomcli-contact"
+      ]
+    }
+  ],
+  "local": []
+}

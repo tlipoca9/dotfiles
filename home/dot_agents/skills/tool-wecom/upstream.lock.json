@@ -1,0 +1,72 @@
+{
+  "sources": [
+    {
+      "repo": "https://github.com/WecomTeam/wecom-cli.git",
+      "ref": "HEAD",
+      "commit": "e65c6a09421a5c24d6d539f104c5ea08c229d44f",
+      "committed_at": "2026-12-14T15:38:40+08:00",
+      "skills": [
+        {
+          "path": "skills/wecomcli-shared",
+          "name": "wecomcli-shared"
+        },
+        {
+          "path": "skills/wecomcli-smartpage",
+          "name": "wecomcli-smartpage"
+        },
+        {
+          "path": "skills/wecomcli-doc-manage",
+          "name": "wecomcli-doc-manage"
+        },
+        {
+          "path": "skills/wecomcli-doc",
+          "name": "wecomcli-doc"
+        },
+        {
+          "path": "skills/wecomcli-sheet",
+          "name": "wecomcli-sheet"
+        },
+        {
+          "path": "skills/wecomcli-smartsheet",
+          "name": "wecomcli-smartsheet"
+        },
+        {
+          "path": "skills/wecomcli-pptx",
+          "name": "wecomcli-pptx"
+        },
+        {
+          "path": "skills/wecomcli-media",
+          "name": "wecomcli-media"
+        },
+        {
+          "path": "skills/wecomcli-disk",
+          "name": "wecomcli-disk"
+        },
+        {
+          "path": "skills/wecomcli-email",
+          "name": "wecomcli-email"
+        },
+        {
+          "path": "skills/wecomcli-message",
+          "name": "wecomcli-message"
+        },
+        {
+          "path": "skills/wecomcli-calendar",
+          "name": "wecomcli-calendar"
+        },
+        {
+          "path": "skills/wecomcli-meeting",
+          "name": "wecomcli-meeting"
+        },
+        {
+          "path": "skills/wecomcli-todo",
+          "name": "wecomcli-todo"
+        },
+        {
+          "path": "skills/wecomcli-contact",
+          "name": "wecomcli-contact"
+        }
+      ]
+    }
+  ]
+}

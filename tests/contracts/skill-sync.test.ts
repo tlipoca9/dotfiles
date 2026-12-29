@@ -24,6 +24,7 @@ const ROUTER_SKILLS = [
 	"guide-git",
 	"guide-golang",
 	"guide-python",
+	"tool-wecom",
 ] as const;
 
 interface ExecResult {
@@ -92,7 +93,7 @@ function initLocalRepo(repoDir: string, files: Record<string, string>): string {
 	return runGit(["rev-parse", "HEAD"], repoDir);
 }
 
-test("sync-router-skill.ts --lint exits 0 for all 5 real router skills", () => {
+test("sync-router-skill.ts --lint exits 0 for all 6 real router skills", () => {
 	for (const skill of ROUTER_SKILLS) {
 		const skillDir = path.join(HOME_DIR, "dot_agents/skills", skill);
 		const res = runNode(ROUTER_SYNC_SCRIPT, [skillDir, "--lint"]);
