@@ -6,8 +6,8 @@ Extended checklist and multi-lens sharding guide for `Diff Gate` (`~/.agents/sta
 
 Decide which of the four lenses below apply to the change before dispatching reviewers (each lens applies when the diff touches its named surface):
 
-- **Focused** (`< 20` non-test code files and `< 3` applicable lenses, or only `1` applicable lens): run the applicable lens checks directly in the main session alongside the matching gate tier in `~/.agents/standards/review-gates.md` (require an independent `Diff Gate` reviewer only when that tier applies).
-- **Large** (`>= 20` non-test code files or `>= 3` applicable lenses, with `>= 2` applicable lenses): inspect the diff, commit trajectory, and repo-local review rules (e.g. `.review/`, `AGENTS.md`) first, then fan out **one parallel read-only, blank-context auxiliary lens reviewer per applicable lens** (these supplement, and do not replace, the matching gate tier defined in `~/.agents/standards/review-gates.md`). Synthesize in the main session: verify every finding against live source, deduplicate, drop false positives, and frame fixes around subtraction or deeper module boundaries rather than local patches.
+- **Focused** (`< 20` non-test code files and `< 3` applicable lenses, or only `1` applicable lens): dispatch **1 fresh read-only, blank-context reviewer** covering all applicable lenses (this also satisfies `Diff Gate` in `~/.agents/standards/review-gates.md`; explicit `/tlipoca9-review` calls never fall back to in-session `Direct Check` or reuse a prior reviewer subagent).
+- **Large** (`>= 20` non-test code files or `>= 3` applicable lenses, with `>= 2` applicable lenses): anchor the diff, commit trajectory, and repo-local review rules (e.g. `.review/`, `AGENTS.md`) first, then fan out **one fresh parallel read-only, blank-context auxiliary lens reviewer per applicable lens** (never reusing a prior round's subagent; these supplement, and do not replace, the single independent `Diff Gate` verdict in `~/.agents/standards/review-gates.md`). Synthesize in the main session: verify every finding against live source, deduplicate, reconcile against prior PR/MR notes, drop false positives, and frame fixes around subtraction or deeper module boundaries rather than local patches.
 
 ### Lens A: Production Scale & Hot-Path Subtraction *(applies to request/event hot paths, loops, batching, caching, or added infra)*
 
@@ -31,8 +31,8 @@ Trace the change across all five operational phases:
 
 ### Lens D: Spec, Commit Trajectory & Test Reality *(always applicable)*
 
-- **Contract closure**: verify requirements, error codes, docs/OpenAPI, and prior review comments against actual code (check for unrequested behavior changes and partial fixes).
-- **Commit-trajectory audit**: inspect `git log --reverse --stat <merge-base>..HEAD` alongside the cumulative diff (treating each commit as an iteration round):
+- **Contract closure**: verify requirements, error codes, and docs/OpenAPI against actual code (check for unrequested behavior changes and partial fixes); leave reconciliation with prior PR/MR comments to the main session.
+- **Commit-trajectory audit**: inspect `git log --reverse --stat <base>..HEAD` alongside the cumulative diff (treating each commit as an iteration round):
   - Flag hot production or test files growing monotonically across `>= 3` commits.
   - Flag **patch-breeding chains** (an earlier fix triggering a later bug or heavier workaround) and **fix-induced asymmetry** (a new guard applied to one path while sibling paths, other flag states, or runbooks stay stale).
 - **Test reality**: catch tests that bypass real production wiring, silently pass when key guards are deleted, or depend on wall-clock sleeps.

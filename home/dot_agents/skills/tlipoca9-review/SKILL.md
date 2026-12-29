@@ -7,10 +7,10 @@ description: Verify real behavior, check blast radius, trim redundant code and c
 
 Choose the entry flow by whether you will modify code:
 
-1. **Read-only PR/MR review (no repo edits)**: Read repository review rules (e.g. `.review/`, `AGENTS.md`, `CONTRIBUTING.md`) first, inspect the diff, commit trajectory, and prior review notes, then execute directly to a complete draft report—do not pause for alignment approval. Load `references/deep-audit.md` when a change spans multiple lenses or meets its sharding criteria. Never post external comments or mutate PR state unless explicitly asked.
+1. **Read-only PR/MR review (no repo edits)**: Read repository review rules (e.g. `.review/`, `AGENTS.md`, `CONTRIBUTING.md`) and anchor the diff baseline (`<base>..HEAD` plus working tree per `review-gates.md`), then execute directly to a complete draft report—do not pause for alignment approval. Follow `references/deep-audit.md` to dispatch fresh read-only, blank-context reviewer(s), then verify findings against live source and reconcile with prior PR/MR notes in the main session. Never post external comments or mutate PR state unless explicitly asked.
 2. **Self-review / ship-prep (code edits or cleanup allowed)**:
    - **Align first (multi-turn is fine)**: Inspect the diff and baseline commit, restate what you will verify and trim in your own words (including references to load and proposed cleanup), and wait for approval.
-   - **Execute to completion**: Run every verification, pass the matching tier in Review Gates alongside approved cleanup/fixes, re-verify, and return concrete runtime evidence and a clean diff summary.
+   - **Execute to completion**: Apply approved cleanup/fixes and run every verification first, then dispatch fresh blank-context reviewer(s) per `references/deep-audit.md` over the anchored cumulative diff (`<base>..HEAD` plus final working tree) until the applicable gate returns `PASS` (re-running verification and a fresh blank-context review after any further edit), and return concrete runtime evidence and a clean diff summary.
 
 ## Mandatory Standards
 
@@ -28,6 +28,7 @@ Choose the entry flow by whether you will modify code:
 
 ## Rules
 
+- **Fresh blank-context on every invocation**: Every `/tlipoca9-review` call—including follow-up rounds in the same conversation and small `<= 30`-line diffs—must delegate code inspection to fresh read-only, blank-context subagent(s). Never review solely in the current conversation context or reuse a prior reviewer subagent. Follow `review-gates.md`'s minimal clean input allowlist (anchored `<base>..HEAD` plus working tree; omit chat history, drafts, and review round counts), and reconcile fresh findings against PR/MR discussion and repo-specific context in the main session.
 - Verify against the real artifact and live dependency source, never typechecks, docs, or mocks alone.
 - Adjudicate every candidate finding from first principles before reporting: verify triggering conditions against live code, drop false positives, and recommend subtraction or structural boundary fixes over bolt-on patches.
 - Adapt any unsupported tool or model directive in vendored references to the active runtime's native tools.
