@@ -1,14 +1,41 @@
 # Deep Audit Reference
 
-Extended checklist for `Diff Gate` (`~/.agents/standards/review-gates.md`) on large branches, architectural refactors, or multi-round review-fix loops where a single diff scan is not enough.
+Extended checklist and multi-lens sharding guide for `Diff Gate` (`~/.agents/standards/review-gates.md`) and read-only PR/MR reviews on large branches, architectural refactors, or multi-round review-fix loops where a single diff scan is not enough.
 
-## 1. Commit-Trajectory Audit
+## 1. Scale-Triggered Multi-Lens Sharding
 
-Inspect `git log --reverse --stat <merge-base>..HEAD` alongside the final diff (treat each commit as an iteration round):
+Decide which of the four lenses below apply to the change before dispatching reviewers (each lens applies when the diff touches its named surface):
 
-- Flag hot production or test files growing monotonically across `>= 3` commits.
-- Flag **patch-breeding chains** (an earlier fix commit triggering a later bug or heavier workaround) and **fix-induced asymmetry** (a new guard or predicate applied to one path while sibling paths, other flag states, or runbooks stay stale).
-- Inventory every newly introduced coordination or persistence mechanism (locks, leases, queues, tables, flags, background loops, custom test fakes) and ask whether existing state or a simpler design eliminates it.
+- **Focused** (`< 20` non-test code files and `< 3` applicable lenses, or only `1` applicable lens): run the applicable lens checks directly in the main session alongside the matching gate tier in `~/.agents/standards/review-gates.md` (require an independent `Diff Gate` reviewer only when that tier applies).
+- **Large** (`>= 20` non-test code files or `>= 3` applicable lenses, with `>= 2` applicable lenses): inspect the diff, commit trajectory, and repo-local review rules (e.g. `.review/`, `AGENTS.md`) first, then fan out **one parallel read-only, blank-context auxiliary lens reviewer per applicable lens** (these supplement, and do not replace, the matching gate tier defined in `~/.agents/standards/review-gates.md`). Synthesize in the main session: verify every finding against live source, deduplicate, drop false positives, and frame fixes around subtraction or deeper module boundaries rather than local patches.
+
+### Lens A: Production Scale & Hot-Path Subtraction *(applies to request/event hot paths, loops, batching, caching, or added infra)*
+
+- **Scale envelope arithmetic**: substitute realistic peak QPS, replica count, partition count, batch size, pool size, and payload limits directly into loops, queues, timeouts, and connection pools (`pool * replicas`, `batch * RTT`, `slots / partitions`, scan window bounds).
+- **Hot-path write amplification & premature machinery**: explicitly list every added write, lock, cache, batcher, queue, background loop, flag, or extra table/DB on hot paths. Challenge whether existing infrastructure, native DB/SDK behavior, or a simpler design eliminates it.
+
+### Lens B: Operational Lifecycle & Blast Radius *(applies to flags, schemas/migrations, wire/persisted formats, shared infra, or SQL/runbooks)*
+
+Trace the change across all five operational phases:
+
+1. **Default-OFF / always-on path**: verify no unbudgeted new DB/RPC/network hits, errors, or behavior regressions relative to baseline when new feature flags are OFF or new tables/keys are empty (and enforce zero hits where the contract requires it).
+2. **Gradual rollout & mixed-version coexistence**: check wire/JSON/schema forward and backward compatibility (avoid closed-world schema checks that block adding columns/tables ahead of rollout), compatibility with pre-existing non-canonical data, migration version ordering against target branch head, and cross-replica version/clock/lease skew.
+3. **Emergency rollback**: verify whether writing new entity types, keys, or states into shared queues, caches, or tables poisons older binaries on rollback.
+4. **Shared infrastructure pollution**: catch unintended edits to global HTTP transports, shared pools, common workers, or locks held across unrelated tenants.
+5. **SQL, migrations & runbooks**: verify real database `EXPLAIN` and lock scope on both runtime and operational/backfill/rollback SQL; syntax checks on toy data are insufficient.
+
+### Lens C: Concurrency, Noisy-Neighbor & Dependency Source *(applies to concurrency, state machines, retries/quotas, or critical SDK/framework integration)*
+
+- **Read live dependency and framework source**: do not trust docs or surface wrappers for critical SDKs, drivers, or HTTP/RPC frameworks. Verify close/shutdown races, non-retriable error handling, reconnect loops, validation hook reachability, and default buffer/timeout behavior in the pinned dependency source.
+- **Adversarial isolation & state-machine probes**: test whether one failing tenant or hot key can exhaust shared retry/write budgets, cause head-of-line blocking on retry/sweeper queues, leave side effects before admission validation, or lose state across partial failures and replays.
+
+### Lens D: Spec, Commit Trajectory & Test Reality *(always applicable)*
+
+- **Contract closure**: verify requirements, error codes, docs/OpenAPI, and prior review comments against actual code (check for unrequested behavior changes and partial fixes).
+- **Commit-trajectory audit**: inspect `git log --reverse --stat <merge-base>..HEAD` alongside the cumulative diff (treating each commit as an iteration round):
+  - Flag hot production or test files growing monotonically across `>= 3` commits.
+  - Flag **patch-breeding chains** (an earlier fix triggering a later bug or heavier workaround) and **fix-induced asymmetry** (a new guard applied to one path while sibling paths, other flag states, or runbooks stay stale).
+- **Test reality**: catch tests that bypass real production wiring, silently pass when key guards are deleted, or depend on wall-clock sleeps.
 
 ## 2. Cold-Read Test & Test Simplicity Litmus
 
@@ -30,8 +57,3 @@ During iterative review-fix loops, pause immediately and present one clear recom
 2. **Patch-breeding**: a new blocker stemmed from an earlier fix round or collides with a prior patch constraint.
 3. **Hot-file churn**: the same core prod or test file grows across `>= 3` rounds or accumulates white-box test helpers.
 4. **Round cap**: the review gate's `2`-round cap finishes without reaching `PASS`.
-
-## 5. Data & Rollout Sanity (when touched)
-
-- **SQL / migrations / runbooks**: verify real database `EXPLAIN` and lock scope on both runtime and operational/backfill/rollback SQL; syntax pass on toy data is insufficient.
-- **Flags & legacy rows**: audit always-on paths executed when new flags are OFF (default config carries full blast radius) and check compatibility against pre-existing non-canonical data.
