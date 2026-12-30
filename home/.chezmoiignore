@@ -34,4 +34,6 @@
 .agents/skills/kaydenzhang-gongfeng-review-trigger/**
 .agents/skills/tool-remote-exec
 .agents/skills/tool-remote-exec/**
+.agents/skills/tool-kroos
+.agents/skills/tool-kroos/**
 {{- end }}
