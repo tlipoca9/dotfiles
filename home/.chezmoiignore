@@ -32,4 +32,6 @@
 .agents/skills/tool-paseo-browser-bridge/**
 .agents/skills/kaydenzhang-gongfeng-review-trigger
 .agents/skills/kaydenzhang-gongfeng-review-trigger/**
+.agents/skills/tool-remote-exec
+.agents/skills/tool-remote-exec/**
 {{- end }}
