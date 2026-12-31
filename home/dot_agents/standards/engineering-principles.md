@@ -7,7 +7,7 @@
 
 2. **First principles, deep modules, and clear ownership**
    - Keep shared libraries and frameworks business-agnostic with orthogonal, composable building blocks and zero hardcoded business assumptions; callers declare their own policies, thresholds, and contracts.
-   - Hide complexity behind small, clear interfaces: delete wrappers that only pass calls through, and introduce an abstraction only when multiple real implementations or test boundaries need it.
+   - Build **nested deep modules** with **classic design patterns** as their structural skeleton: hide complexity behind narrow interfaces, sink independent invariants, concurrency/failure boundaries, or reusable mechanisms into inner deep modules so outer layers never touch internal state—never build 1:1 pass-through wrappers or split cohesive logic sharing one lock or state machine, and introduce an abstraction only when real variation or test boundaries require it.
    - Parse and validate external inputs into strict domain types once at system entry points, then trust those types internally; make illegal states unrepresentable, and keep I/O out of pure decision logic where practical.
    - Keep one source of truth; derive runtime or client configs from a single declaration instead of hand-syncing parallel files.
 

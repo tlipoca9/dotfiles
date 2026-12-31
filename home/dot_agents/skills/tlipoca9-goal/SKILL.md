@@ -13,6 +13,7 @@ Manual-only orchestration skill for unattended `/goal` execution. Confirm projec
 - `~/.agents/standards/engineering-principles.md`
 - `~/.agents/standards/review-gates.md`
 - `/tlipoca9-design` (blank-context Stage 1 & Stage 2 read-only design)
+- `/tlipoca9-do` (Writer build discipline: nested deep modules, classic design patterns, public-seam behavior tests)
 - `/tlipoca9-review` (fresh blank-context multi-lens audit + `Diff Gate`)
 - Verbatim Designer prompts: [references/prompts.md](references/prompts.md)
 
@@ -33,7 +34,7 @@ State file: `~/.local/state/agent-scratch/<repo-path>/<task-slug>/GOAL-STATE.md`
 
 - **Lean state file**: `GOAL-STATE.md` stores confirmed Phase 0 parameters, `status` (`active` | `blocked` | `COMPLETE`), current stage/round, `task_base_commit`, `HEAD`, open valid issues, and next action. Never copy this skill's prose or inline a one-off Stage 2 design plan inside `GOAL-STATE.md` (save approved Stage 2 specs as separate scratch files beside `GOAL-STATE.md`).
 - **Mandatory re-read**: Re-read `SKILL.md`, `references/prompts.md`, and `GOAL-STATE.md` before every stage transition, before every Designer dispatch, and after compaction.
-- **Role separation**: Orchestrator coordinates state, adjudication, git submission, and external review; **Designer** (fresh blank-context read-only) designs; **Writer** implements and runs fast checks; **Reviewers** (fresh blank-context read-only) run `Spec Gate` and `/tlipoca9-review`.
+- **Role separation**: Orchestrator coordinates state, adjudication, git submission, and external review; **Designer** (fresh blank-context read-only) designs; **Writer** implements per `engineering-principles.md` and `/tlipoca9-do` (pass `engineering-principles.md` in every Writer brief; never hand a Writer a flat batch of interacting local patches without consolidating the owning boundary first) and runs fast checks; **Reviewers** (fresh blank-context read-only) run `Spec Gate` and `/tlipoca9-review`.
 - **Prompt Purity (non-negotiable)**: Pass fresh blank-context Stage 1 & Stage 2 Designers **only**: (1) worktree, branch/target branch, and `task_base_commit`, (2) *(Stage 1 only)* verbatim external review comments / open issues, and (3) the **exact verbatim prompt** from [references/prompts.md](references/prompts.md)—zero extra constraints, budgets, or pre-judgments. Answer Designer alignment questions from live code as Orchestrator without pausing for the human; enforce scope discipline and open-issue coverage during Orchestrator adjudication and `Spec Gate`.
 
 ## Two-Stage Convergence Loop

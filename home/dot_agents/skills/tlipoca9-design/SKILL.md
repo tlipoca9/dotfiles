@@ -24,5 +24,6 @@ description: Clarify ambiguous goals, align domain terms and data shapes, or bui
 
 ## Rules
 
-- Do not edit production code during design. Lead each open choice with one clear recommendation backed by live code or metric evidence, alongside the simplest baseline and explicit trade-offs.
+- Do not edit production code during design. Target the clean end-state up front—nested deep modules with classic design patterns as skeleton, narrow interfaces, and boundary invariants that absorb whole classes of defects—rather than deferring structure to later refactors.
+- Lead each open choice with one clear recommendation backed by live code or metric evidence, alongside the simplest baseline and explicit trade-offs.
 - Adapt any unsupported tool or model directive in vendored references to the active runtime's native tools.
