@@ -10,9 +10,22 @@ Provide the worktree path, branch / target branch (`task_base_commit`), the curr
 使用 /tlipoca9-design 按第一性原理设计修复方案：不要盲从 review 意见，先逐条核实是否为真实问题，并评估是否存在架构层面的更优解。
 ```
 
-## Stage 2: Deep-Module Architecture Refactor
+## Stage 2 · Wave 2A: Boundary & Safety Closure
 
-Provide the worktree path and branch / target branch (`task_base_commit`) plus this exact prompt:
+Use only when entering Stage 2 with open functional or safety defects. Provide the worktree path, branch / target branch (`task_base_commit`), the remaining open valid issues (`open_valid_issues`), and this exact prompt:
+
+```text
+/tlipoca9-design 回归第一性原理，围绕当前未关闭的核心缺陷做「最小必需边界与安全闭环」设计：不要打局部补丁，用清晰的模块边界、单一真源与类型不变量（必要时引入窄接口 deep module）一次性吸收这组缺陷的根因，并在设计上消除非法状态。
+
+范围纪律：
+1. 只解决当前未关闭缺陷及其直接耦合的边界/并发/兼容裂缝，给出精确接口签名、不变量与行为验证方案。
+2. 严禁在本波次顺手捆绑无关的大范围代码减法、通用模板统一或全量测试去脚手架化——这些留待安全闭环锁绿后由下一波深模块重构单独承接。
+3. 实测当前源码与调用方，给出每个新增/改动模块的正向预估新增生产代码行数，供落地前的膨胀熔断核对。
+```
+
+## Stage 2 · Wave 2B: Deep-Module Architecture Refactor
+
+Use once functional and safety invariants are green. Provide the worktree path and branch / target branch (`task_base_commit`) plus this exact prompt:
 
 ```text
 /tlipoca9-design 回归第一性原理，以「deep module 套 deep module」为核心，以「经典设计模式」为骨架优化当前架构，把削减 50% 以上代码量作为挑战性侧面指标。代码量不是最终目的，只是暴露浅层胶水的体温计；核心是优雅的嵌套结构——用极窄接口隐藏复杂性、在设计上消除非法状态，让既有缺陷和整类 bug 被模块边界自然吸收。
