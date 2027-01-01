@@ -6,12 +6,12 @@ description: Clarify ambiguous goals, align domain terms and data shapes, or bui
 # `/tlipoca9-design`: Align and shape
 
 1. **Align first (multi-turn is fine)**: Check existing code and docs first to separate confirmed facts from open choices. Restate the goal, references to load, and a concise Todo in your own words. Wait for approval.
-2. **Confirm decisions before closing**: Confirm key design choices, contracts, or prototype scope as they form; execute approved exploration or prototypes cleanly without touching production code. Run `Spec Gate` from Review Gates before finalizing architecture or contract specs.
+2. **Confirm decisions before closing**: Confirm key design choices, contracts, or prototype scope as they form; execute approved exploration or prototypes cleanly without touching production code. Before finalizing data/execution-model or cross-store decisions, prove the critical assumptions with minimal runnable probes against real dependencies (run `Spec Review` from Review Gates only when the user asks).
 
 ## Mandatory Standards
 
 - `~/.agents/standards/engineering-principles.md`
-- `~/.agents/standards/review-gates.md` (`Spec Gate`)
+- `~/.agents/standards/review-gates.md`
 
 ## References (load only what applies)
 

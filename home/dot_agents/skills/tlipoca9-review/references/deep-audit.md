@@ -56,4 +56,4 @@ During iterative review-fix loops, pause immediately and present one clear recom
 1. **Mechanism escalation**: fixing an edge window requires adding an unbudgeted coordination or persistence mechanism.
 2. **Patch-breeding**: a new blocker stemmed from an earlier fix round or collides with a prior patch constraint.
 3. **Hot-file churn**: the same core prod or test file grows across `>= 3` rounds or accumulates white-box test helpers.
-4. **Round cap**: the review gate's `2`-round cap finishes without reaching `PASS`.
+4. **Repeat failure**: verified P0/P1 blockers remain after one fix pass.
