@@ -45,7 +45,7 @@ State file: `~/.local/state/agent-scratch/<repo-path>/<task-slug>/GOAL-STATE.md`
 2. **Adjudicate**: Verify every review comment against live source (`engineering-principles.md` §8). Track valid issues in `open_valid_issues` and mark items closed only with code/test evidence.
 3. **Route**:
    - **Zero open valid issues** -> enter **Stage 2**.
-   - **Open valid issues** -> run one **fix pass**: anchor `stage_baseline_commit = HEAD`, dispatch a fresh blank-context Stage 1 Designer and adjudicate its design against live code, then dispatch Writer to implement the fix with regression tests that prove it and pass fast inner-loop checks. Then:
+   - **Open valid issues** -> run one **fix pass**: dispatch a fresh blank-context Stage 1 Designer and adjudicate its design against live code, then dispatch Writer to implement the fix with regression tests that prove it and pass fast inner-loop checks. Then:
      - **Fewer than 2 external rounds completed in this cycle** -> run the **light Diff Gate**, commit, submit for external review, increment the Stage 1 round counter once the verdict returns, and loop.
      - **2 external rounds completed in this cycle** -> commit the fix locally without submitting and enter **Stage 2** on the fixed code; the Stage 2 submission carries this fix to external review.
 
@@ -53,7 +53,7 @@ State file: `~/.local/state/agent-scratch/<repo-path>/<task-slug>/GOAL-STATE.md`
 
 Stage 2 always starts from code with no known open valid issues, so it refactors for elegance under a behavior lock (existing tests plus the Stage 1 regression tests) instead of closing defects.
 
-1. **Pre-check**: If a user-configured Stage 2 cycle cap is reached, hard-stop (`blocked`). Commit any Phase-0-approved dirty changes if entering Stage 2 directly, then anchor `stage_baseline_commit = HEAD`.
+1. **Pre-check**: If a user-configured Stage 2 cycle cap is reached, hard-stop (`blocked`). Commit any Phase-0-approved dirty changes if entering Stage 2 directly.
 2. **Design & probe**: Dispatch fresh blank-context Stage 2 Designer; adjudicate its design against live code and save it as a scratch file. When the design changes data or execution models, or relies on cross-store ordering, precision, locking, or atomicity semantics, prove those assumptions with minimal runnable probes against real dependencies before implementation—a refuted assumption sends the design back to the Designer.
 3. **Implement & self-check**:
    - *Zero-change floor*: if the approved design proves zero code changes are needed, reuse clean `HEAD` and go straight to submission.
@@ -64,9 +64,8 @@ Stage 2 always starts from code with no known open valid issues, so it refactors
      1. Confirm blocking CI is green (when configured) and run the **full convergence verification suite in parallel** (any code-defect failure -> record in `open_valid_issues`, reset Stage 1 round count to `0`, enter **Stage 1 Step 3**).
      2. Confirm clean tree, unchanged worktree/branch/`HEAD`, and zero leaked processes/proxies/containers -> mark `GOAL-STATE.md` `COMPLETE` and emit `<!-- GOAL_COMPLETE -->`.
 
-## Light Diff Gate & Circuit Breakers
+## Light Diff Gate & Guardrails
 
 - **Light Diff Gate (remote mode only; local-only mode relies on its external review)**: one fresh blank-context reviewer, one pass, over `<task_base_commit>..HEAD` + working tree, blocking only verified P0/P1 (`review-gates.md`). The Writer fixes verified blockers once and re-runs fast checks; then submit—never loop internal re-reviews, since external review verifies the fix.
-- **Design-flaw breaker**: when a blocker needs a new coordination or persistence mechanism, a fix breeds new blockers, or fast checks still fail after one repair, stop patching, revert only Writer-owned uncommitted edits to `stage_baseline_commit`, and redesign with a fresh Designer of the same stage (2 consecutive failed designs in one stage -> hard-stop `blocked`).
 - **Operational safety**: Write serial, read/verify parallel; check disk `< 10 GiB` before commit/push and on `no space` (clean only project-scoped regenerable caches); never commit, push, or revert unattributable/overlapping edits or after unexpected worktree/branch/`HEAD` drift.
-- **Unattended autonomy**: After Phase 0 approval, never call `ask_question` for reversible technical choices. Hard-stop (`status: blocked` + root-cause/handoff summary) only on unrecoverable env/auth/review-state blockers, irreversible high-risk decisions, 2 consecutive failed designs in one stage, unattributable edits / Git drift, or a user-configured cycle cap.
+- **Unattended autonomy**: After Phase 0 approval, never call `ask_question` for reversible technical choices. Hard-stop (`status: blocked` + root-cause/handoff summary) only on unrecoverable env/auth/review-state blockers, irreversible high-risk decisions, unattributable edits / Git drift, or a user-configured cycle cap.
