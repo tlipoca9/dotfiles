@@ -12,7 +12,7 @@ Provide the worktree path, branch / target branch (`task_base_commit`), the curr
 
 ## Stage 2: Deep-Module Architecture Refactor
 
-Provide the worktree path, branch / target branch (`task_base_commit`), any remaining open valid issues, and this exact prompt:
+Provide the worktree path and branch / target branch (`task_base_commit`) plus this exact prompt:
 
 ```text
 /tlipoca9-design 回归第一性原理，以「deep module 套 deep module」为核心，以「经典设计模式」为骨架优化当前架构，把削减 50% 以上代码量作为挑战性侧面指标。代码量不是最终目的，只是暴露浅层胶水的体温计；核心是优雅的嵌套结构——用极窄接口隐藏复杂性、在设计上消除非法状态，让既有缺陷和整类 bug 被模块边界自然吸收。

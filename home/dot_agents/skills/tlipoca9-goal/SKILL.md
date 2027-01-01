@@ -35,38 +35,38 @@ State file: `~/.local/state/agent-scratch/<repo-path>/<task-slug>/GOAL-STATE.md`
 - **Lean state file**: `GOAL-STATE.md` stores confirmed Phase 0 parameters, `status` (`active` | `blocked` | `COMPLETE`), current stage/round, `task_base_commit`, `HEAD`, open valid issues, and next action. Never copy this skill's prose or inline a design into `GOAL-STATE.md` (save approved designs as separate scratch files beside it).
 - **Mandatory re-read**: Re-read `SKILL.md`, `references/prompts.md`, and `GOAL-STATE.md` before every stage transition, before every Designer dispatch, and after compaction.
 - **Role separation**: Orchestrator coordinates state, adjudication, git submission, and external review—never hand-implements, never co-designs, and never appends constraints to a Designer brief; **Designer** (fresh blank-context read-only) designs; **Writer** implements per `engineering-principles.md` and `/tlipoca9-do` (pass `engineering-principles.md` in every Writer brief; never hand a Writer a flat batch of interacting local patches without consolidating the owning boundary first) and runs fast checks; **Reviewer** (fresh blank-context read-only) runs the light `Diff Gate`.
-- **Prompt Purity (non-negotiable)**: Pass fresh blank-context Designers **only**: (1) worktree, branch/target branch, and `task_base_commit`, (2) verbatim external review comments / `open_valid_issues` (when any), and (3) the **exact verbatim prompt** for the active stage from [references/prompts.md](references/prompts.md). Answer Designer alignment questions from live code without pausing for the human.
+- **Prompt Purity (non-negotiable)**: Pass fresh blank-context Designers **only**: (1) worktree, branch/target branch, and `task_base_commit`, (2) *(Stage 1 only)* verbatim external review comments / `open_valid_issues`, and (3) the **exact verbatim prompt** for the active stage from [references/prompts.md](references/prompts.md). Answer Designer alignment questions from live code without pausing for the human.
 
 ## Two-Stage Convergence Loop
 
-### Stage 1: Review-Fix Loop (Max 2 External Rounds per Cycle; Never Terminates)
+### Stage 1: Review-Fix Loop (Owns Correctness; Never Terminates)
 
 1. **External review**: Ensure current attributable changes are committed (and pushed in remote mode; never push in local-only mode) and obtain the external review verdict without double-triggering on an already-reviewed `HEAD`.
 2. **Adjudicate**: Verify every review comment against live source (`engineering-principles.md` §8). Track valid issues in `open_valid_issues` and mark items closed only with code/test evidence.
 3. **Route**:
-   - **Zero open valid issues** OR **2 external review rounds completed in this cycle** -> transition immediately to **Stage 2** (preserving any remaining open valid issues).
-   - **Otherwise (`< 2` rounds)**:
-     1. Anchor clean rollback baseline `stage_baseline_commit = HEAD`.
-     2. Dispatch fresh blank-context Stage 1 Designer; adjudicate its design against live code.
-     3. Dispatch Writer + fast inner-loop checks, then run the **light Diff Gate** (below).
-     4. If Writer produced no code changes while open issues remain, enter **Stage 2**; otherwise commit attributable changes, submit for external review, increment the Stage 1 round counter once the verdict returns, and loop.
+   - **Zero open valid issues** -> enter **Stage 2**.
+   - **Open valid issues** -> run one **fix pass**: anchor `stage_baseline_commit = HEAD`, dispatch a fresh blank-context Stage 1 Designer and adjudicate its design against live code, then dispatch Writer to implement the fix with regression tests that prove it and pass fast inner-loop checks. Then:
+     - **Fewer than 2 external rounds completed in this cycle** -> run the **light Diff Gate**, commit, submit for external review, increment the Stage 1 round counter once the verdict returns, and loop.
+     - **2 external rounds completed in this cycle** -> commit the fix locally without submitting and enter **Stage 2** on the fixed code; the Stage 2 submission carries this fix to external review.
 
 ### Stage 2: Deep-Module Refactor & Final Acceptance (Only Valid Termination Exit)
+
+Stage 2 always starts from code with no known open valid issues, so it refactors for elegance under a behavior lock (existing tests plus the Stage 1 regression tests) instead of closing defects.
 
 1. **Pre-check**: If a user-configured Stage 2 cycle cap is reached, hard-stop (`blocked`). Commit any Phase-0-approved dirty changes if entering Stage 2 directly, then anchor `stage_baseline_commit = HEAD`.
 2. **Design & probe**: Dispatch fresh blank-context Stage 2 Designer; adjudicate its design against live code and save it as a scratch file. When the design changes data or execution models, or relies on cross-store ordering, precision, locking, or atomicity semantics, prove those assumptions with minimal runnable probes against real dependencies before implementation—a refuted assumption sends the design back to the Designer.
 3. **Implement & self-check**:
-   - *Zero-change floor*: if the approved design proves zero code changes are needed (with zero open issues), reuse clean `HEAD` and go straight to submission.
+   - *Zero-change floor*: if the approved design proves zero code changes are needed, reuse clean `HEAD` and go straight to submission.
    - *Refactor*: dispatch Writer with the saved design + fast checks (planned deletions and unifications are part of the design—a Writer that skips them has not finished), then run the **light Diff Gate**.
 4. **Submit & final acceptance**: Submit attributable changes (push + trigger external review in remote mode; local commit + cross-family `/tlipoca9-review` in local-only mode) and increment completed Stage 2 cycles once submission succeeds.
-   - **Any new valid external review comments OR any remaining open valid issue** -> reset Stage 1 round count to `0` and enter **Stage 1 Step 3** directly.
-   - **Zero new valid comments on THIS Stage 2 submission itself AND all open valid issues verified closed**:
+   - **Any new valid external review comments** -> reset Stage 1 round count to `0` and enter **Stage 1 Step 3** directly.
+   - **Zero new valid comments on THIS Stage 2 submission itself**:
      1. Confirm blocking CI is green (when configured) and run the **full convergence verification suite in parallel** (any code-defect failure -> record in `open_valid_issues`, reset Stage 1 round count to `0`, enter **Stage 1 Step 3**).
      2. Confirm clean tree, unchanged worktree/branch/`HEAD`, and zero leaked processes/proxies/containers -> mark `GOAL-STATE.md` `COMPLETE` and emit `<!-- GOAL_COMPLETE -->`.
 
 ## Light Diff Gate & Circuit Breakers
 
 - **Light Diff Gate (remote mode only; local-only mode relies on its external review)**: one fresh blank-context reviewer, one pass, over `<task_base_commit>..HEAD` + working tree, blocking only verified P0/P1 (`review-gates.md`). The Writer fixes verified blockers once and re-runs fast checks; then submit—never loop internal re-reviews, since external review verifies the fix.
-- **Design-flaw breaker**: when a blocker needs a new coordination or persistence mechanism, a fix breeds new blockers, or fast checks still fail after one repair, stop patching, revert only Writer-owned uncommitted edits to `stage_baseline_commit`, and escalate: *Stage 1* -> enter **Stage 2**; *Stage 2* -> redesign with a fresh Designer (2 consecutive failed designs -> hard-stop `blocked`).
+- **Design-flaw breaker**: when a blocker needs a new coordination or persistence mechanism, a fix breeds new blockers, or fast checks still fail after one repair, stop patching, revert only Writer-owned uncommitted edits to `stage_baseline_commit`, and redesign with a fresh Designer of the same stage (2 consecutive failed designs in one stage -> hard-stop `blocked`).
 - **Operational safety**: Write serial, read/verify parallel; check disk `< 10 GiB` before commit/push and on `no space` (clean only project-scoped regenerable caches); never commit, push, or revert unattributable/overlapping edits or after unexpected worktree/branch/`HEAD` drift.
-- **Unattended autonomy**: After Phase 0 approval, never call `ask_question` for reversible technical choices. Hard-stop (`status: blocked` + root-cause/handoff summary) only on unrecoverable env/auth/review-state blockers, irreversible high-risk decisions, 2 consecutive failed Stage 2 designs, unattributable edits / Git drift, or a user-configured cycle cap.
+- **Unattended autonomy**: After Phase 0 approval, never call `ask_question` for reversible technical choices. Hard-stop (`status: blocked` + root-cause/handoff summary) only on unrecoverable env/auth/review-state blockers, irreversible high-risk decisions, 2 consecutive failed designs in one stage, unattributable edits / Git drift, or a user-configured cycle cap.
